@@ -318,6 +318,8 @@
     ['1 – 6', '색(빨강 · 노랑 · 초록 · 파랑 · 검정 · 흰색)'], ['[ · ]', '굵기 · 글자 크기'], ['Ctrl+Z', '되돌리기'],
     ['Delete', '이 장 판서 삭제(Shift — 모든 장)'], ['I', '판서 표시 전환'], ['B · W', '검은 화면 · 흰 화면'],
     ['Q', '도구 막대 고정 전환'], ['Shift+Q', '도구 막대 위치 전환(왼쪽 세로 · 상단 가로)'], ['?', '단축키 안내'], ['Esc', '편집 확정 → 확대 해제 → 강조 해제 → 도구 해제'],
+    ['N', '자동 설명 — 그 장의 나레이션 · 연출 재생 · 일시정지(Shift+N — 다음 장까지 연속 재생 · Esc — 중지)'],
+    ['M', '배경음악 재생 · 멈춤(곡 고르기 — 왼쪽 아래 ♪ 메뉴)'], ['↑ · ↓', '배경음악 볼륨(모든 장 공용)'],
     ['우클릭', '도구 해제'], ['→ · PageDown', '장 이동(도구 사용 중에도 가능 — 판서는 장별 보관)'],
   ];
   function toggleHelp(on) { helpEl.classList.toggle('on', on == null ? !helpEl.classList.contains('on') : on); }
@@ -413,6 +415,51 @@
   let holdUntil = 0;   // 위치를 바꾼 직후에는 막대가 포인터 밖으로 옮겨져도 잠시 보인다
   function pin(on) { bar.classList.toggle('pin', on); bar.classList.toggle('show', on); toast(on ? '도구 막대 고정' : '도구 막대 자동 숨김'); }
 
+  /* ── 자동 설명(tools/narrate/narrate.js)이 쓰는 연출 창구 — 2026-11-29 ──
+     자동 판서는 장별 판서(pages)와 따로 .ptool-auto 한 층에 그린다 — 되돌리기 · 지우개 대상이 아니고, 자동 설명이 끝나거나 장을 넘기면 걷는다.
+     좌표는 모두 무대 단위(1600×900). rectOf 는 확대 중에도 무대 좌표를 돌려준다. */
+  let auto = null;
+  const toStage = r => { const R = stage.getBoundingClientRect(), kx = W / R.width, ky = H / R.height;
+    return { x: (r.left - R.left) * kx, y: (r.top - R.top) * ky, w: r.width * kx, h: r.height * ky }; };
+  const drawIn = (n, ms, delay = 0) => {   // 선을 처음부터 끝까지 그어 나간다
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !n.getTotalLength) return;
+    const L = n.getTotalLength(); n.style.strokeDasharray = L; n.style.strokeDashoffset = L;
+    n.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: ms, delay, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' })
+      .finished.then(() => { n.style.strokeDasharray = ''; n.style.strokeDashoffset = ''; }, () => {});
+  };
+  const AUTO = {
+    rectOf(el) { return toStage(el.getBoundingClientRect()); },
+    // 글 줄마다의 상자 — HTML 은 Range 의 줄 상자를 줄 단위로 합치고, SVG 는 요소 상자 하나
+    linesOf(el) {
+      if (el instanceof SVGElement) return [AUTO.rectOf(el)];
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      const rs = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2).map(toStage), out = [];
+      rs.forEach(q => { const o = out.find(u => Math.abs((u.y + u.h / 2) - (q.y + q.h / 2)) < Math.min(u.h, q.h) * .5);
+        if (o) { const x1 = Math.max(o.x + o.w, q.x + q.w), y1 = Math.max(o.y + o.h, q.y + q.h); o.x = Math.min(o.x, q.x); o.y = Math.min(o.y, q.y); o.w = x1 - o.x; o.h = y1 - o.y; }
+        else out.push({ ...q }); });
+      return out.length ? out : [AUTO.rectOf(el)];
+    },
+    laser(p) { laser(p); },
+    laserOff() { hideFx(); },
+    hl(q, ms = 500, delay = 0) {   // 형광펜 — 글 줄 높이에 맞춘 노란 띠
+      const h = Math.max(10, q.h * .82), y = q.y + q.h * .55, n = svg('path', { class: 'ptool-hl', d: `M${r1(q.x - 4)} ${r1(y)}H${r1(q.x + q.w + 4)}`, stroke: COLORS[1], 'stroke-width': r1(h), fill: 'none' });
+      auto.appendChild(n); drawIn(n, ms, delay); return n;
+    },
+    circle(q, ms = 700) {   // 손그림 동그라미 — 대상을 조금 넉넉히 두르고 끝이 살짝 겹친다
+      const cx = q.x + q.w / 2, cy = q.y + q.h / 2, rx = q.w / 2 + 14, ry = q.h / 2 + 10, pts = [];
+      for (let k = 0; k <= 30; k++) { const a = -2.1 + k / 30 * (Math.PI * 2 + .45), j = 1 + .035 * Math.sin(k * 1.7);
+        pts.push([cx + rx * j * Math.cos(a), cy + ry * j * Math.sin(a) - k * .25]); }
+      const n = svg('path', { d: smooth(pts), stroke: COLORS[0], 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      auto.appendChild(n); drawIn(n, ms); return n;
+    },
+    spot(q, pad = 10) { addHole({ x: q.x - pad, y: q.y - pad, w: q.w + pad * 2, h: q.h + pad * 2 }); },
+    unspot() { clearSpot(); },
+    zoom(q) { zoomTo(q); },
+    unzoom() { zoomOut(); },
+    clear() { if (auto) auto.innerHTML = ''; },
+    reset() { AUTO.clear(); clearSpot(); zoomOut(); hideFx(); },
+  };
+
   function build() {
     stage = document.getElementById('stage'); if (!stage || built) return;
     ink = svg('svg', { class: 'ptool-ink', viewBox: `0 0 ${W} ${H}` });
@@ -489,11 +536,12 @@
     document.body.appendChild(blankEl);
 
     document.addEventListener('deck:slidechange', e => {
-      commitText(); drag = null; clearSpot(); zoomOut(false); showPage(); hideFx();
+      commitText(); drag = null; clearSpot(); zoomOut(false); showPage(); hideFx(); AUTO.clear();
       if (!run && acc === 0 && e.detail && e.detail.index > 0) tRun(true);   // 표지를 넘기는 순간 경과 시간 시작
     });
+    auto = svg('g', { class: 'ptool-auto' }); ink.appendChild(auto);
     built = true; setTool('none', true);
-    window.presentTools = { setTool, undo, clear: clearPage, zoomOut, state: () => ({ tool: S.tool, zoomed: !!Z, pages: pages.size }) };
+    window.presentTools = { setTool, undo, clear: clearPage, zoomOut, state: () => ({ tool: S.tool, zoomed: !!Z, pages: pages.size }), auto: AUTO };
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', build) : build();
 })();

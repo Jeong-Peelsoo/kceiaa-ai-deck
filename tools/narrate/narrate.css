@@ -1,0 +1,60 @@
+/* 자동 설명 단추(narrate.js) — 화면 왼쪽 아래. 평소에는 보이지 않고, 포인터를 그 근처(왼쪽 아래 구역)에 가져갈 때만 나타난다(body.pn-near, 2026-11-29 사용자 지시). 아래 띠 = 진행률 */
+.pnarr{position:fixed;left:14px;bottom:12px;z-index:60;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:rgba(18,22,28,.88);box-shadow:0 4px 16px rgba(0,0,0,.25);color:#e6edf5;font:600 13px/1 'Noto Sans KR',system-ui,sans-serif;
+  overflow:hidden;transition:opacity .55s ease;user-select:none;-webkit-user-select:none;--p:0}
+.pnarr[hidden]{display:none}
+.pnarr,.pbgm{opacity:0;pointer-events:none;transition:opacity .25s ease}
+body.pn-near .pnarr,body.pn-near .pbgm,.pbgm.open{opacity:1;pointer-events:auto}
+.pnarr button{appearance:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:7px;
+  height:28px;padding:0 12px 0 9px;border-radius:999px}
+.pnarr button:hover{background:rgba(255,255,255,.12)}
+.pnarr .pn-i{display:flex;gap:3px;align-items:center;width:12px;justify-content:center}
+.pnarr .pn-i b{width:0;height:0;border-left:10px solid #7ec3ff;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.pnarr .pn-i i{width:3px;height:11px;border-radius:1px;background:#7ee2a8}
+.pnarr .pn-t{font:500 12px/1 Inter,'Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums;color:#9fb0c3;padding-left:2px}   /* 현재 / 전체 시간 */
+.pnarr.run .pn-t{color:#cfe9da}
+.pnarr .pn-x{padding:0 9px}
+.pnarr .pn-x[hidden]{display:none}
+.pnarr .pn-x b{width:9px;height:9px;border-radius:1.5px;background:#ff8a80}
+.pnarr u{position:absolute;left:0;bottom:0;height:2px;width:calc(var(--p) * 100%);background:#7ee2a8;transition:width .25s linear}
+.pnarr.pause u{background:#fdd835}
+@media print{.pnarr{display:none!important}}
+
+/* 배경음악 플레이어 — 모든 장 왼쪽 아래(자동 설명 단추가 있는 장은 그 바로 위 .lift). ▶ · ❚❚ 재생 · 멈춤, 곡 이름에 포인터를 올리거나 누르면 목록이 위로 펼쳐진다 */
+.pbgm{position:fixed;left:14px;bottom:12px;z-index:61;font:600 12px/1.2 'Noto Sans KR',system-ui,sans-serif;color:#e6edf5;transition:opacity .55s ease;user-select:none;-webkit-user-select:none}
+.pbgm[hidden]{display:none}
+.pbgm.lift{bottom:46px}
+.pb-row{display:flex;align-items:center;gap:3px}
+.pb-play{appearance:none;border:0;cursor:pointer;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:2px;padding:0;background:rgba(18,22,28,.78);box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.pb-play:hover{background:rgba(18,22,28,.94)}
+.pb-play b{width:0;height:0;margin-left:2px;border-left:8px solid #7ec3ff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.pb-play i{width:2.5px;height:9px;border-radius:1px;background:#7ee2a8}
+.pbgm.duck .pb-play i{background:#fdd835}
+.pbgm.on .pb-n{color:#7ee2a8}
+.pb-btn{appearance:none;border:0;cursor:pointer;display:flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 9px;border-radius:999px;
+  background:rgba(18,22,28,.78);color:inherit;font:inherit;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.pb-btn:hover,.pbgm.open .pb-btn{background:rgba(18,22,28,.94)}
+.pb-n{color:#7ec3ff}
+.pb-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-v{display:none}   /* 버튼은 좁게 — 볼륨은 펼친 목록 머리 · ↑ ↓ 표시에서 본다(바닥글을 덜 가리게) */
+.pb-fly p b{color:#cfd8e3;font-variant-numeric:tabular-nums}
+.pb-c{color:#8a97a6;font-size:10px}
+.pb-sel{position:relative}   /* 목록은 곡 이름(.pb-sel)에 포인터를 올리거나 누를 때만 — ▶ 단추에서는 열리지 않는다 */
+.pb-fly{display:none;position:absolute;left:0;bottom:100%;padding-bottom:6px}
+.pb-sel:hover .pb-fly,.pbgm.open .pb-fly{display:block}
+.pb-fly p{margin:0;padding:8px 12px 6px;background:rgba(18,22,28,.96);border-radius:10px 10px 0 0;color:#8a97a6;font-weight:500;font-size:11.5px;white-space:nowrap}
+.pb-fly ul{list-style:none;margin:0;padding:0 5px 6px;max-height:min(62vh,520px);overflow:auto;background:rgba(18,22,28,.96);border-radius:0 0 10px 10px;
+  box-shadow:0 10px 28px rgba(0,0,0,.35);min-width:220px}
+.pb-fly li{padding:6px 10px 6px 26px;border-radius:7px;cursor:pointer;position:relative;white-space:nowrap}
+.pb-fly li:hover{background:rgba(255,255,255,.12)}
+.pb-fly li.on{color:#7ee2a8} .pb-fly li.on::before{content:'✓';position:absolute;left:9px}
+.pb-fly li[data-f=""]{color:#aab6c3}
+
+/* 배경음악 볼륨 표시 — ↑ · ↓ 로 바꾸면 화면 아래 가운데에 잠깐. 반투명으로 흐리게(2026-11-29 사용자 지시 — 화면을 가리지 않게) */
+.pvol{position:fixed;left:50%;bottom:64px;z-index:90;transform:translate(-50%,6px);display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;
+  background:rgba(18,22,28,.32);color:rgba(255,255,255,.92);font:600 14px/1 'Noto Sans KR',system-ui,sans-serif;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.pvol.on{opacity:.6;transform:translate(-50%,0)}
+.pvol b{min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
+.pvol i{width:90px;height:5px;border-radius:3px;background:linear-gradient(90deg,#7ee2a8 calc(var(--v) * 100%),rgba(255,255,255,.25) 0)}
+@media print{.pbgm,.pvol{display:none!important}}

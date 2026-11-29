@@ -197,7 +197,7 @@
   };
   window.cvReplay = replay;
   addEventListener('keydown', e => {
-    if (!['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;   // ↑ 는 배경음 볼륨만(2026-11-29 사용자 지시 — 표지 리셋에서 뺌)
     const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     replay();
   }, { capture: true });
