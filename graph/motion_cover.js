@@ -232,7 +232,7 @@ function grove(still) {
   const trees = T.map(([kind, x, y, H, lean, back, ord], n) => {
     let sd = 1 + n * 7919; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);   // 나무마다 고정된 무작위(늘 같은 숲)
     const sway = el('g', { class: 'tr', opacity: back ? .5 : 1 }, svg), g = el('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, sway);
-    const parts = { trunk: [], br: [], leaf: [], sway, x, y, ord };
+    const parts = { trunk: [], br: [], leaf: [], sway, x, y, ord, kind, back, H };
     if (kind === 'pine') {
       const dir = lean > 0 ? 1 : -1;   // 줄기가 휘는 쪽
       const P = [[0, 0], [-dir * .10 * H, -.3 * H], [dir * .16 * H + lean * H * .4, -.58 * H], [lean * H, -.9 * H]];
@@ -278,8 +278,213 @@ function grove(still) {
   });
   // 다 자라면 바람 — 나무마다 다른 주기로 밑동을 축으로 천천히
   tl.call(() => window.cvSignFx && window.cvSignFx());   // 숲이 다 자랐다 — 서명 줄 차례
-  tl.call(() => trees.forEach((p, n) => grove.tws.push(G.to(p.sway, { rotation: (n % 2 ? 1 : -1) * (1.2 + (n % 3) * .4), svgOrigin: `${p.x} ${p.y}`,
-    duration: 2.4 + (n % 4) * .5, yoyo: true, repeat: -1, ease: 'sine.inOut' }))));
+  tl.call(() => { grove.tick = groveDance(trees); G.ticker.add(grove.tick); });
   grove.tws.push(tl);
 }
-function clearGrove() { (grove.tws || []).forEach(t => t.kill()); grove.tws = []; if (grove.svg) grove.svg.remove(); grove.svg = null; }
+function clearGrove() { (grove.tws || []).forEach(t => t.kill()); grove.tws = [];
+  if (grove.tick) { window.gsap.ticker.remove(grove.tick); grove.tick = null; }
+  (grove.extra || []).forEach(e => e.remove()); grove.extra = null;
+  if (window.sdgGlobe && window.sdgGlobe.drive) window.sdgGlobe.drive(null);   // 쳇바퀴로 돌리던 지구본 띠를 놓는다
+  if (grove.svg) grove.svg.remove(); grove.svg = null; }
+
+/* 숲의 움직임 — 바람과 음악(2026-11-29 사용자 지시 '베이스가 울릴 때 쿵 하는 떨림, 비트에 맞춰 살랑살랑 춤')
+   음악이 없을 때 — 나무마다 다른 주기로 밑동을 축으로 천천히 흔들린다(종전의 바람).
+   표지 배경음악(window.__coverBgm)이 울릴 때 — 재생 위치로 graph/cover_beat.js(window.COVER_BEAT, scripts/build_cover_beat.py 가 곡을 미리 분석한 시간표)를 읽는다.
+     춤   박자 격자 네 박에 한 번 좌우로 왕복한다(베이스 타격 하나에 한쪽). 이웃 나무와 위상이 조금씩 어긋나 물결처럼 넘어간다.
+     쿵   베이스 타격마다 밑동을 축으로 살짝 내려앉았다(세로 눌림 · 가로 퍼짐) 돌아오며 잔떨림이 0.3초쯤 남는다. 세기는 타격의 세기를 따른다.
+   덱은 file:// 로 열려 재생 중인 소리를 Web Audio 로 읽지 못한다(분석값이 0) — 그래서 미리 뽑은 시간표를 쓴다.
+   음악이 켜지고 꺼질 때(Esc · 장 이동의 페이드)는 두 움직임이 1초 남짓 사이에 섞여 넘어간다. 곡이 되풀이되거나 처음으로 되감기면 시간표도 처음부터 읽는다. */
+/* 안무와 독무(같은 날 이어진 사용자 지시 — '가끔은 칼군무, 두세 무리로 나눠 다른 느낌으로, 절정에서 뒤에 있던 나무 한 그루가 앞으로 나와 독무를 추고 백댄서로 돌아간다')
+     안무 마디(여덟 박)마다 그 마디의 세기(COVER_BEAT.bars)로 하나를 고른다 — 마디 첫 반 박 사이에 앞 마디의 안무에서 섞여 넘어간다.
+       물결 wave      네 박에 한 번 좌우 왕복. 이웃 나무와 위상이 어긋나 물결처럼 넘어간다(기본).
+       칼군무 unison   모든 나무가 같은 각 · 같은 순간에 꺾어 멈추고 두 박마다 함께 뛴다 — 세기가 가장 큰 마디와 네 마디마다 한 번.
+       무리별 groups   앞줄 소나무는 크게 느리게, 앞줄 잣나무는 제자리 뛰기, 뒷줄은 두 배 빠르게 작게 — 고역이 빠진 마디.
+       주고받기 call    왼쪽 무리와 오른쪽 무리가 반 마디씩 번갈아 추고 쉬는 쪽은 멈춰 선다 — 저역이 옅은 마디.
+       잔잔 calm      세기가 거의 없는 마디(도입 · 끝) — 바람만.
+     독무 절정 구간(COVER_BEAT.solo)에 뒷줄 소나무 한 그루(SOLO)가 네 박에 걸쳐 앞으로 걸어 나와(커지고 또렷해지며 맨 앞에 그려진다) 발밑 조명을 받고 춘다
+          — 마디마다 크게 꺾으며 뛰기 → 한 바퀴 돌기 → 두 배 빠른 흔들기 → 가장 높이 뛰고 돌며 마무리. 나머지는 작은 칼군무로 받친다. 끝나면 네 박에 걸쳐 제자리로 돌아간다.
+          음악이 꺼지면(Esc) 독무 중이어도 제자리로 돌아간다. */
+function groveDance(trees) {
+  const B = window.COVER_BEAT, beats = B ? B.beats : [], kicks = B ? B.kicks : [], per0 = B ? 60 / B.bpm : .4;
+  const NB = B && B.bar ? B.bar.beats : 8, B0 = B && B.bar ? B.bar.first : 0, E = B && B.bars, SO = B && B.solo;
+  const SOLO = 2, so = trees[SOLO], NS = 'http://www.w3.org/2000/svg';   // 독무 — 뒷줄 가운데 소나무
+  const xs = trees.map(p => p.x).sort((a, b) => a - b), xm = (xs[5] + xs[6]) / 2;
+  const home = so.sway.nextSibling, svg = so.sway.parentNode;
+  const lamp = document.createElementNS(NS, 'ellipse');   // 독무 발밑 조명
+  lamp.setAttribute('fill', '#ffd84d'); lamp.setAttribute('opacity', '0'); svg.insertBefore(lamp, svg.firstChild);
+  const fr = v => v - Math.floor(v), sm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const snap = v => Math.sign(v) * Math.pow(Math.abs(v), .4);   // 꺾어 멈추는 맛 — 끝에서 오래 머문다
+  const jump = (q, n, h) => { const f = fr(q / n); return 4 * h * f * (1 - f); };   // n 박마다 한 번 뛰어 박 위에 내려앉는다
+  const modeOf = b => { if (!E || b < 0 || b >= E.rms.length || E.rms[b] < 30) return 'calm';
+    if (SO && b >= SO[0] && b < SO[1]) return 'solo';
+    if (E.rms[b] >= 93 || b % 4 === 0) return 'unison';
+    if (E.hi[b] < 45) return 'groups';
+    if (E.low[b] < 72) return 'call';
+    return 'wave'; };
+  // 한 나무의 한 안무 — [기울기(도), 뛰는 높이(px)]. q = 마디 안의 박(0 ~ NB), ph = 곡 처음부터의 박
+  const move = (m, p, n, ph, q) => {
+    const k = p.back ? .7 : 1;
+    switch (m) {
+      case 'wave': return [k * ((2.6 + (n % 3) * .5) * Math.sin(Math.PI * ph / 2 - n * .45) + .7 * Math.sin(Math.PI * ph + n)), 0];
+      case 'unison': return [k * 4.4 * snap(Math.sin(Math.PI * q / 2)), k * jump(q, 2, 5)];
+      case 'solo': return [k * 2.4 * snap(Math.sin(Math.PI * q / 2)), 0];
+      case 'groups':
+        if (p.back) return [1.9 * Math.sin(Math.PI * q), 0];
+        return p.kind === 'pine' ? [4.6 * Math.sin(Math.PI * q / 4 + .3), 0] : [-1.2 * Math.sin(Math.PI * q / 2), jump(q, 2, 7)];
+      case 'call': { const half = NB / 2, mine = (p.x < xm) === (fr(q / NB) < .5), f = fr(q / half), w = sm(f * 4) * sm((1 - f) * 4);
+        return mine ? [k * 5 * w * snap(Math.sin(Math.PI * q)), k * w * jump(q, 2, 4)] : [0, 0]; }
+      default: return [0, 0];
+    }
+  };
+  let mix = 0, bi = 0, ki = 0, last = -1, kT = -9, kS = 0, front = false, mode = 'calm', dim = false;
+  const tick = () => {
+    const now = performance.now() / 1000, bg = window.__coverBgm;
+    const on = !!(B && bg && !bg.paused && bg.volume > .01);
+    mix += ((on ? 1 : 0) - mix) * .05;
+    let ph = 0, env = 0, shake = 0, q = 0, m1 = 'calm', m0 = 'calm', u = 1, sp = 0, sq = 0;
+    if (on) {
+      const t = bg.currentTime;
+      if (t < last) { bi = 0; ki = 0; kT = -9; }   // 되풀이 · 되감기
+      last = t;
+      while (bi < beats.length - 1 && beats[bi + 1] <= t) bi++;
+      ph = bi + (t - beats[bi]) / ((beats[bi + 1] || beats[bi] + per0) - beats[bi]);   // 박 수(소수)
+      while (ki < kicks.length && kicks[ki][0] <= t) { kT = kicks[ki][0]; kS = kicks[ki][1]; ki++; }
+      const dt = t - kT;
+      if (dt < 1) { env = (.45 + .55 * kS) * Math.exp(-dt / .13); shake = env * Math.sin(2 * Math.PI * 13 * dt); }
+      const bar = Math.floor((ph - B0) / NB); q = ph - B0 - bar * NB; m1 = modeOf(bar); m0 = modeOf(bar - 1); u = sm(q / .5);
+      if (SO) { sq = ph - B0 - SO[0] * NB; const len = (SO[1] - SO[0]) * NB;   // sq — 독무 시작부터의 박. 네 박 전에 나서고, 끝난 뒤 네 박에 걸쳐 돌아간다
+        sp = sq < 0 ? sm((sq + 4) / 4) : sq < len ? 1 : 1 - sm((sq - len) / 4); }
+    }
+    mode = m1; sp *= mix;
+    if ((sp > .3) !== front) { front = !front; svg.insertBefore(so.sway, front ? null : home); }   // 앞으로 나서면 맨 앞에 그린다
+    const live = (m1 === 'calm' ? u : 0) + (m0 === 'calm' ? 1 - u : 0);   // 잔잔한 마디에서는 바람이 돌아온다
+    trees.forEach((p, n) => {
+      const back = p.back ? .7 : 1, sgn = n % 2 ? 1 : -1;   // 뒷줄(먼 나무)은 작게
+      const wind = sgn * (1.2 + (n % 3) * .4) * Math.sin(now * Math.PI / (2.4 + (n % 4) * .5) + n);
+      const a = move(m0, p, n, ph, q + NB), b = move(m1, p, n, ph, q);
+      let rot = wind * (1 - mix * .75 * (1 - live)) + mix * (a[0] + (b[0] - a[0]) * u + sgn * shake * .5);
+      let hop = mix * (a[1] + (b[1] - a[1]) * u), S = 1, flip = 1, my = 0, hit = 1;
+      if (n === SOLO) {
+        if (sp > 0) {
+          let r = 0, h = 0;
+          if (sp < 1) { r = 5 * Math.sin(2 * Math.PI * ph); h = jump(ph, 1, 4); }   // 걸어 나오고 들어가는 걸음
+          else { const sb = Math.floor(sq / NB), c = sq - sb * NB;
+            if (sb >= SO[1] - SO[0] - 1) { r = 11 * snap(Math.sin(Math.PI * c / 2)); h = jump(c, 2, 17); if (c >= 6) flip = Math.cos(2 * Math.PI * sm((c - 6) / 1.6)); }   // 마무리
+            else if (sb % 3 === 0) { r = 8.5 * snap(Math.sin(Math.PI * c / 2)); h = jump(c, 2, 10); }
+            else if (sb % 3 === 1) { r = 5 * Math.sin(Math.PI * c); h = jump(c, 2, 6); flip = Math.cos(2 * Math.PI * sm(fr(c / 4) * 1.25)); }
+            else { r = 6 * snap(Math.sin(Math.PI * c / 4)) + 5 * Math.sin(2 * Math.PI * c); h = jump(c, 1, 5); } }
+          rot += (r - rot) * sp; hop += (h - hop) * sp; S = 1 + .55 * sp; my = 16 * sp; hit = 1 + .8 * sp;
+          lamp.setAttribute('cx', p.x.toFixed(1)); lamp.setAttribute('cy', (p.y + my + 2).toFixed(1));
+          lamp.setAttribute('rx', (p.H * .42 * sp * (1 - hop / 90)).toFixed(1)); lamp.setAttribute('ry', (p.H * .055 * sp).toFixed(1));
+        }
+        p.sway.setAttribute('opacity', (.5 + .5 * sp).toFixed(2)); lamp.setAttribute('opacity', (.55 * sp).toFixed(2));
+      } else if (sp > 0 || dim) p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .25 * sp)).toFixed(2));   // 독무 동안 백댄서는 옅어져 독무가 도드라진다(화면도 어두워진다 — 아래 shade)
+      const sy = 1 - mix * env * .05 * back * hit, sx = 1 + mix * env * .028 * back * hit, dx = mix * shake * 1.3 * back;
+      p.sway.setAttribute('transform', `translate(${(p.x + dx).toFixed(2)} ${(p.y + my - hop).toFixed(2)}) rotate(${rot.toFixed(3)}) scale(${(S * sx * flip).toFixed(4)} ${(S * sy).toFixed(4)}) translate(${(-p.x).toFixed(2)} ${(-p.y).toFixed(2)})`);
+    });
+    dim = sp > 0;
+    squirrels(on && SO ? sq : -999, (SO ? SO[1] - SO[0] : 0) * NB, ph, env, mix, sp);
+  };
+
+  /* 절정의 무대 — 다람쥐 둘 · 쳇바퀴 네온 · 어두운 화면 · 스포트라이트(2026-11-29 사용자 지시, 같은 날 순서를 고침)
+     '절정이 시작할 때 다람쥐가 먼저 나와 팝핀을 추다가, 소나무 독무가 등장할 때 화면을 조금 어둡게 하고, 다람쥐 둘은 지구를 도는 17색 원을 쳇바퀴처럼
+      매우 빠르게 돌려 17색 네온이 빠르게 돌며 빛나고, 독무 소나무에 스포트라이트를 비추고, 다람쥐는 다시 O 로 들어간다.'
+     모든 자세는 독무 시작부터의 박(sq) 하나로 정한다 — 되감기 · 되풀이에도 같은 화면이다. PRE = 독무 앞 네 마디(이 곡에서는 절정이 시작하는 17마디, 54.4초).
+       −PRE−7 ~ −PRE−4박  SDGs 로고의 O 구멍에서 하나씩 고개를 내민다      −PRE−4 ~ −PRE박  깡충깡충 무대(독무 자리 양옆)로 뛰어간다
+       −PRE ~ −5박        칼군무 팝핀 → 헤드스핀 → 팝핀(다른 자세) → 팝핀      −5 ~ 0박  지구본 둘레 띠 아래쪽으로 뛰어올라 탄다(소나무가 걸어 나오고 화면이 어두워진다)
+       0 ~ 독무 끝         띠 안쪽 바닥에서 쳇바퀴를 달린다 — 띠가 두 박에 한 바퀴로 돌고 네온으로 빛난다(sdgGlobe.drive). 처음 · 끝 두 박은 가속 · 감속
+       끝 ~ +4박          O 로 뛰어 돌아간다(화면이 밝아진다)      +4 ~ +5박  구멍으로 쏙 들어간다
+     어둠(shade, z-index 5) — 화면을 덮는 어두운 막. 독무 소나무 위의 빛기둥과 지구본 둘레 띠 자리는 마스크로 뚫어 그곳만 밝다(스포트라이트 · 네온).
+     다람쥐(top, z-index 6) — 막보다 위라 어두워지지 않고, 서명 줄 · 로고 앞을 지나간다. 음악이 꺼지면 모두 걷힌다. 지구본이 없으면(WebGL 없음) 다람쥐는 무대에 남아 춘다. */
+  const sec = svg.parentNode, mark = sec.querySelector('.sdgmark'), gcv = sec.querySelector('canvas.sdgglobe');
+  const layer = z => { const e = document.createElementNS(NS, 'svg'); e.setAttribute('class', 'cv-grove'); e.setAttribute('aria-hidden', 'true'); e.style.zIndex = z; sec.appendChild(e); return e; };
+  const shade = layer(5), top = layer(6);
+  grove.extra = [shade, top];
+  const SQ = [-1, 1].map(side => {   // side — 독무 소나무의 왼쪽(−1) · 오른쪽(1). 그림은 오른쪽을 보고 서 있고 발끝이 원점이다
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('opacity', '0'); top.appendChild(g);
+    g.innerHTML = '<g class="po">'
+      + '<g class="tl"><path d="M-5-6C-27-2-32-34-13-41C-1-44 2-30-7-27C-16-23-14-11-5-11Z" fill="#c9772e"/><path d="M-9-10C-22-12-24-30-13-36" fill="none" stroke="#e7a45c" stroke-width="3" stroke-linecap="round"/></g>'
+      + '<g class="ab"><path d="M0 0V8" stroke="#8a4a16" stroke-width="3.2" stroke-linecap="round"/></g>'
+      + '<ellipse cx="0" cy="-13" rx="8" ry="11" fill="#b8651f"/><ellipse cx="3" cy="-11.5" rx="4.6" ry="7.6" fill="#f6dfb8"/>'
+      + '<ellipse cx="3" cy="-2" rx="6.5" ry="3" fill="#8a4a16"/>'
+      + '<g class="hd"><path d="M-5-32l1-8l5 5Z" fill="#8a4a16"/><circle cx="2" cy="-28" r="7.6" fill="#b8651f"/><ellipse cx="6" cy="-26" rx="4" ry="3.2" fill="#f6dfb8"/>'
+      + '<circle cx="4.6" cy="-29.4" r="1.5" fill="#1b1b1b"/><circle cx="9.6" cy="-27" r="1.1" fill="#3a2414"/></g>'
+      + '<g class="aa"><path d="M0 0V8" stroke="#9a5218" stroke-width="3.2" stroke-linecap="round"/></g></g>';
+    const q = c => g.querySelector('.' + c);
+    return { side, g, po: q('po'), tl: q('tl'), ab: q('ab'), aa: q('aa'), hd: q('hd') };
+  });
+  const lerp = (a, b, u) => a + (b - a) * u, PRE = 4 * NB;
+  // 팝핀 자세 — 박마다 하나: [몸 기울기, 앞팔, 뒷팔(0 = 아래 · −90 = 앞 · −180 = 위), 머리 x, 세로 배율]
+  const POP = [[[-14, -150, 20, -3, .9], [0, -90, -90, 0, 1.04], [14, 20, -150, 3, .9], [0, -60, -120, 0, 1.06]],
+    [[0, -90, 90, 0, 1], [10, -180, 0, 2, .92], [0, 90, -90, 0, 1], [-10, 0, -180, -2, .92]]];
+  let O = null, W = null, dark = null, warm = null, wheelOn = false, a0 = 0;
+  function measure() {   // 로고의 O(767×400 그림에서 중심 (253, 309) · 안 반지름 50.8) · 지구본(캔버스 반폭 = 지구 반지름 × 1.25, 띠 = 1.062 ~ 1.13) · 어둠의 마스크
+    const s = sec.getBoundingClientRect(), r = mark.getBoundingClientRect(), k = s.width / sec.offsetWidth || 1;
+    O = { x: (r.left - s.left + r.width * 253 / 767) / k, y: (r.top - s.top + r.height * 309 / 400) / k, r: r.width * 50.8 / 767 / k };
+    W = null;
+    if (gcv && window.sdgGlobe && window.sdgGlobe.drive && gcv.classList.contains('ready')) { const c = gcv.getBoundingClientRect();
+      W = { x: (c.left + c.width / 2 - s.left) / k, y: (c.top + c.height / 2 - s.top) / k, R: c.width / k / 2 / 1.25 }; }
+    const gy = so.y + 18, ax = so.x - 80, f = v => v.toFixed(1), beam = `M${f(ax - 20)} -60H${f(ax + 20)}L${f(so.x + 140)} ${f(gy)}H${f(so.x - 140)}Z`;
+    shade.innerHTML = '<defs><filter id="cvShadeBlur" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="1100"><feGaussianBlur stdDeviation="15"/></filter>'
+      + '<mask id="cvShadeMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect width="1600" height="900" fill="#fff"/><g filter="url(#cvShadeBlur)">'
+      + `<path d="${beam}" fill="#000"/><ellipse cx="${f(so.x)}" cy="${f(gy)}" rx="140" ry="28" fill="#000"/>`
+      + (W ? `<circle cx="${f(W.x)}" cy="${f(W.y)}" r="${f(W.R * 1.12)}" fill="none" stroke="#000" stroke-width="${f(W.R * .2)}"/>` : '') + '</g></mask></defs>'
+      + '<rect width="1600" height="900" fill="#020814" mask="url(#cvShadeMask)" opacity="0"/>'
+      + `<g filter="url(#cvShadeBlur)" opacity="0"><path d="${beam}" fill="#ffe9a0"/><ellipse cx="${f(so.x)}" cy="${f(gy)}" rx="140" ry="28" fill="#ffe9a0"/></g>`;
+    dark = shade.children[1]; warm = shade.children[2];
+  }
+  function squirrels(sq, len, ph, env, mix, sp) {
+    const act = mark && sq > -PRE - 7.2 && sq < len + 5.2 && mix > .02, GL = window.sdgGlobe;
+    if (!act) { if (O) { SQ.forEach(s => s.g.setAttribute('opacity', '0')); dark.setAttribute('opacity', '0'); warm.setAttribute('opacity', '0'); O = null; }
+      if (wheelOn) { wheelOn = false; GL.drive(null); } return; }
+    if (!O) measure();
+    dark.setAttribute('opacity', (.5 * sp).toFixed(3)); warm.setAttribute('opacity', (.2 * sp).toFixed(3));
+    if (W && sq > -.5 && sq < len + .6) {   // 쳇바퀴 — 두 박에 한 바퀴(시계 방향). 처음 두 박에 빨라지고 끝 두 박에 느려진다
+      if (!wheelOn) { wheelOn = true; a0 = GL.ring(); }
+      const s = Math.max(0, Math.min(len, sq)), w = Math.PI, d = s - len + 2;
+      const th = s < 2 ? w * s * s / 4 : d < 0 ? w * (s - 1) : w * (len - 3) + w * (d - d * d / 4);
+      GL.drive(a0 + th, sm(sq / 1.5) * (1 - sm((sq - len + 1) / 1.5)) * (1 + .5 * env) * mix);
+    } else if (wheelOn) { wheelOn = false; GL.drive(null); }
+    const gy = so.y + 22, oy = O.y + O.r * .9;   // 무대 바닥(독무 소나무 발치보다 조금 앞) · 구멍 안에 선 자리
+    SQ.forEach((s, i) => {
+      const hx = so.x + s.side * 60, lag = i * .5, phi = (i ? 1 : -1) * .13;   // phi — 쳇바퀴 맨 아래에서 벌어진 각
+      const wx = W ? W.x + (W.R * 1.062 - 2) * Math.sin(phi) : hx, wy = W ? W.y + (W.R * 1.062 - 2) * Math.cos(phi) : gy;
+      let x = hx, y = gy, hop = 0, S = 1.3, face = -s.side, flip = 1, tilt = 0, inv = 0, aa = -20, ab = 20, hdx = 0, sy = 1, op = 1, rg = 0, tail = 7 * Math.sin(Math.PI * ph);
+      const run = v => { tilt = 14; aa = -90 + 50 * Math.sin(2 * Math.PI * ph * v); ab = -90 - 50 * Math.sin(2 * Math.PI * ph * v); tail = -18 + 10 * Math.sin(2 * Math.PI * ph * v); };
+      if (sq < -PRE - 4) { const u = sm((sq + PRE + 7 - lag * 1.6) / 1.2);   // 고개 내밀기
+        x = O.x; y = oy; S = .5 * u; op = u; face = -1; tilt = 9 * Math.sin(Math.PI * ph + i); aa = -150; ab = -150;
+      } else if (sq < -PRE) { const u = sm((sq + PRE + 4 - lag * .3) / (4 - lag * .3));   // O → 무대
+        x = lerp(O.x, hx, u); y = lerp(oy, gy, sm(u * 5)); S = lerp(.5, 1.3, sm(u * 4));
+        if (u > 0 && u < 1) { hop = jump(ph, 1, 9) * sm(u * 8) * sm((1 - u) * 8); face = -1; run(1); }
+      } else if (sq < -5 || (!W && sq < len)) {   // 무대의 춤
+        const d = sq + PRE, sb = Math.floor(d / NB), c = d - sb * NB;
+        if (sb % 2 === 0 || (W && sb === PRE / NB - 1)) {   // 칼군무 팝핀 — 박의 첫머리에 다음 자세로 딱 끊어 넘어가고 잔떨림이 남는다
+          const T = POP[(sb >> 1) % 2], n = Math.floor(c), f = c - n, e = 1 - Math.exp(-f * 16), a = T[(n + 3) % 4], b = T[n % 4], jolt = Math.exp(-f * 9) * Math.sin(f * 44);
+          tilt = lerp(a[0], b[0], e) + 2.5 * jolt; aa = lerp(a[1], b[1], e); ab = lerp(a[2], b[2], e); hdx = lerp(a[3], b[3], e) + jolt; sy = lerp(a[4], b[4], e);
+          if (n % 4 === 3) hop = jump(c, 1, 6);
+        } else {   // 헤드스핀 — 반 박에 물구나무, 한 박에 한 바퀴, 마디 끝 반 박에 일어선다
+          const u = sm(c / .5) * (1 - sm((c - NB + .5) / .5));
+          inv = 180 * u; flip = u > .5 ? Math.cos(2 * Math.PI * c) : 1; aa = lerp(-20, -175 + 14 * Math.sin(4 * Math.PI * c), u); ab = lerp(20, -185 - 14 * Math.sin(4 * Math.PI * c), u);
+          tail = lerp(tail, 24 * Math.sin(4 * Math.PI * c), u); hop = -4 * u;
+        }
+      } else if (sq < 0) { const u = sm((sq + 5 - lag * .3) / (4.7 - lag * .3));   // 무대 → 쳇바퀴: 달리다 훌쩍 뛰어오른다
+        x = lerp(hx, wx, u); y = lerp(gy, wy, u * u); hop = jump(ph, 1, 9) * sm(u * 8) * sm((1 - u) * 5) + 50 * Math.sin(Math.PI * u) * u; face = 1; rg = -phi * 57.3 * u; run(1);
+      } else if (sq < len) {   // 쳇바퀴 달리기 — 띠가 빨라지는 만큼 발이 빨라진다
+        x = wx; y = wy; rg = -phi * 57.3; face = 1; run(2); tilt = 20; hop = jump(ph + lag, .5, 4);
+      } else { const u = sm((sq - len - lag * .3) / (4 - lag * .3)), gone = sq - len - 4;   // → O, 구멍으로 쏙
+        x = lerp(wx, O.x, u); y = lerp(wy, oy, u); S = lerp(1.3, .5, sm((u - .55) / .45)); rg = -phi * 57.3 * (1 - u); face = O.x >= wx ? 1 : -1;
+        if (u > 0 && u < 1) { hop = jump(ph, 1, 8) * sm(u * 8) * sm((1 - u) * 8) + 26 * Math.sin(Math.PI * u); run(1); }
+        if (gone > 0) { const v = sm(gone); S = .5 * (1 - v); y = oy - 10 * Math.sin(Math.PI * Math.min(1, gone * 1.4)) * (1 - v); op = 1 - v * v; }
+      }
+      const k = S * (1 - env * .07 * mix) * sy, w = S * (1 + env * .04 * mix);
+      s.g.setAttribute('opacity', (op * Math.min(1, mix * 1.5)).toFixed(2));
+      s.g.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - hop).toFixed(1)}) rotate(${rg.toFixed(1)}) scale(${(w * face * flip).toFixed(3)} ${k.toFixed(3)})`);
+      s.po.setAttribute('transform', `rotate(${(tilt + inv).toFixed(1)} 0 -20)`);
+      s.tl.setAttribute('transform', `rotate(${tail.toFixed(1)} -6 -8)`);
+      s.hd.setAttribute('transform', `translate(${hdx.toFixed(1)} 0)`);
+      s.aa.setAttribute('transform', `translate(4 -19) rotate(${aa.toFixed(1)})`); s.ab.setAttribute('transform', `translate(1 -19) rotate(${ab.toFixed(1)})`);
+    });
+  }
+  tick.state = () => ({ mix, mode, front });   // 점검용
+  return tick;
+}
