@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>매체별 AI 연구의 흐름</title>
+<!--
+  영상 4편 — 매체별 AI 연구의 흐름 (약 2분 48초, 남 · 여 교대 나레이션). KCEIAA 웨비나(2026-12-17) 덱이 영상 층(iframe)으로 연다.
+  원고 plan/media-ai-flow-film/narration.md · 근거 plan/media-ai-flow-film/sources.md.
+  나레이션 · 시각 audio/media_ai_flow/(scripts/media_flow_tts.py), 출처 표기 media_flow_refs.js(scripts/build_media_flow_refs.py).
+  판의 칸(분야 × 물결)은 문서/매체별-AI연구/집계.md 2절의 있음 · 초기 · 없음을 옮긴 것이다.
+
+  화면은 모두 '지금 시각 t' 의 함수다 — 어느 시각으로 옮겨도 같은 그림이 나온다(막대로 옮기기 · 점검용 ?t=초).
+  덱 계약(다른 영상과 같다) — 무장 전에는 소리 · 진행 없음. Enter · Space · ▶ = 재생/일시정지, Esc = 정지 + 부모에 닫기,
+    다음 키(PageDown · → · ↓) = 소리를 내리며 부모에 닫기(soft), 끝나면 스스로 닫기.
+    부모 → { film:'play' | 'stop' | 'fade' | 'wake' },  부모 ← { deck:'film-close', soft? }
+-->
+<style>
+  :root{
+    --ink:#11151a; --mut:#4b555e; --dim:#6f7a84; --line:#dfe4e2; --bg:#fbfcfb;
+    --brand:#00A040; --brand2:#90C31F; --accent:#00753A; --teal:#0B7A75; --blue:#1565C0;
+    --w1:#8a949c; --w2:#00A040; --w3:#0B7A75; --w4:#1565C0;
+    --f:'Inter','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;font-family:var(--f);color:var(--ink);-webkit-font-smoothing:antialiased;cursor:default}
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+  .spine{position:absolute;left:0;top:0;bottom:0;width:14px;display:flex;flex-direction:column}
+  .spine b{flex:1}.spine b:nth-child(1){background:var(--w1)}.spine b:nth-child(2){background:var(--w2)}.spine b:nth-child(3){background:var(--w3)}.spine b:nth-child(4){background:var(--w4)}
+
+  /* 머리 */
+  .hd{position:absolute;left:62px;top:34px;right:56px;display:flex;align-items:baseline;gap:22px}
+  .hd h1{font-size:44px;font-weight:800;letter-spacing:-.02em}
+  .hd .now{font-size:27px;font-weight:700;color:var(--accent);transition:color .5s}
+  .hd .src{margin-left:auto;font-size:20px;color:var(--dim)}
+
+  /* 판 — 분야 10 × 물결 4 */
+  #board{position:absolute;left:62px;top:118px;width:1010px}
+  .cols,.row{display:grid;grid-template-columns:176px repeat(4,1fr);column-gap:10px;align-items:center}
+  .cols{height:74px;margin-bottom:6px}
+  .col{height:74px;border-bottom:4px solid var(--line);padding:4px 10px 0;opacity:.28;transition:opacity .7s,border-color .7s}
+  .col b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+  .col i{display:block;font-style:normal;font-size:20px;color:var(--mut);margin-top:2px}
+  .col .n{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:6px;color:#fff;font-size:20px;font-weight:800;margin-right:7px;vertical-align:1px}
+  .col.on{opacity:1}
+  .col.c1 .n{background:var(--w1)} .col.c2 .n{background:var(--w2)} .col.c3 .n{background:var(--w3)} .col.c4 .n{background:var(--w4)}
+  .col.c1.on{border-color:var(--w1)} .col.c2.on{border-color:var(--w2)} .col.c3.on{border-color:var(--w3)} .col.c4.on{border-color:var(--w4)}
+  .row{height:51px;border-bottom:1px solid var(--line);transition:opacity .6s}
+  .row.dim{opacity:.3}
+  .fld{font-size:25px;font-weight:700;letter-spacing:-.01em;opacity:0;transform:translateX(-14px);transition:opacity .5s,transform .5s;white-space:nowrap;position:relative}
+  .fld.on{opacity:1;transform:none}
+  .fld .t{transition:color .5s,box-shadow .5s}
+  .fld.live-on .t{color:var(--accent);box-shadow:inset 0 -4px 0 var(--brand2)}
+  .cell{height:39px;border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;
+    opacity:0;transform:scale(.94);transition:opacity .55s,transform .55s,background .5s;color:#fff}
+  .cell.on{opacity:1;transform:none}
+  .cell.w1{background:var(--w1)} .cell.w2{background:var(--w2)} .cell.w3{background:var(--w3)} .cell.w4{background:var(--w4)}
+  .cell.early{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px currentColor}
+  .cell.early.w1{color:var(--w1)} .cell.early.w3{color:var(--w3)} .cell.early.w4{color:var(--w4)}
+  .cell.none{background:transparent;color:#aab2b8;font-weight:500}
+  .cell.none.on{opacity:.9}
+  .legend{display:flex;gap:26px;margin-top:9px;font-size:20px;color:var(--mut);opacity:0;transition:opacity .6s}
+  .legend.on{opacity:1}
+  .legend span::before{content:"";display:inline-block;width:26px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-2px}
+  .legend .a::before{background:var(--mut)} .legend .b::before{box-shadow:inset 0 0 0 2px var(--mut)} .legend .c::before{display:none}
+  /* S5 — 평가 실무와의 거리 */
+  #gap{position:absolute;left:300px;top:330px;width:780px;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .8s,transform .8s;
+    background:#fff;border:3px solid var(--ink);border-radius:14px;padding:26px 20px;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+  #gap.on{opacity:1;transform:none}
+  #gap div{text-align:center}
+  #gap b{display:block;font-size:44px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  #gap i{display:block;font-style:normal;font-size:27px;color:#b3261e;font-weight:700;margin-top:12px}
+  #gap u{display:block;text-decoration:none;font-size:21px;color:var(--mut);margin-top:10px}
+
+  /* 오른쪽 — 장면별 카드 */
+  #side{position:absolute;left:1106px;top:118px;width:440px;bottom:150px}
+  .panel{position:absolute;inset:0;opacity:0;transition:opacity .7s;pointer-events:none}
+  .panel.on{opacity:1}
+  .panel h2{font-size:30px;font-weight:800;letter-spacing:-.01em;padding-bottom:10px;border-bottom:3px solid var(--ink);margin-bottom:6px}
+  .it{padding:11px 0 10px;border-bottom:1px solid var(--line);opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s}
+  .it.on{opacity:1;transform:none}
+  .it .big{font-size:54px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .it .big small{font-size:30px;font-weight:700;margin-left:4px;letter-spacing:0}
+  .it .big .arr{font-size:40px;color:var(--dim);margin:0 8px;font-weight:600}
+  .it p{font-size:22px;line-height:1.3;margin-top:5px;font-weight:600;letter-spacing:-.01em}
+  .it cite{display:block;font-style:normal;font-size:20px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it.txt p{font-size:26px;margin-top:0}
+  .p2 .big{color:var(--w2)} .p3 .big{color:var(--w3)} .p4 .big{color:var(--w4)}
+  .bars{display:flex;align-items:flex-end;gap:18px;height:142px;margin-top:2px}
+  .bars div{flex:1;text-align:center;font-size:20px;color:var(--mut);white-space:nowrap}
+  .bars s{display:block;text-decoration:none;background:var(--w4);border-radius:5px 5px 0 0;height:0;transition:height .9s cubic-bezier(.2,.7,.2,1);margin:0 6px}
+  .bars s.g{background:var(--w1)}
+  .bars em{display:block;font-style:normal;font-size:28px;line-height:1.1;font-weight:800;color:var(--ink);opacity:0;transition:opacity .5s}
+  .bars div.on em{opacity:1}
+
+  /* 아래 — 자막 · 막대 */
+  #cap{position:absolute;left:62px;right:56px;bottom:62px;height:76px;display:flex;align-items:center;gap:16px;border-top:2px solid var(--ink);padding-top:10px}
+  #cap .who{flex:none;width:44px;height:44px;border-radius:50%;color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;background:var(--mut);transition:background .3s}
+  #cap .who.M{background:#27496d} #cap .who.F{background:#a23b6e}
+  #cap p{font-size:29px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+  #bar{position:absolute;left:62px;right:56px;bottom:20px;height:30px;display:flex;align-items:center;gap:14px;transition:opacity .5s}
+  #bar.idle{opacity:0}
+  #bar button{font:inherit;font-size:20px;font-weight:700;border:0;background:var(--ink);color:#fff;border-radius:6px;height:30px;padding:0 14px;cursor:pointer}
+  #bar input{flex:1;accent-color:var(--accent)}
+  #bar span{font-size:20px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:112px;text-align:right}
+  #veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none}
+  #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(251,252,251,.9);gap:18px;transition:opacity .5s}
+  #start.off{opacity:0;pointer-events:none}
+  #start b{font-size:60px;font-weight:800;letter-spacing:-.02em}
+  #start i{font-style:normal;font-size:26px;color:var(--mut)}
+  #start button{font:inherit;font-size:28px;font-weight:800;border:0;background:var(--accent);color:#fff;border-radius:40px;padding:14px 40px;cursor:pointer;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="spine"><b></b><b></b><b></b><b></b></div>
+  <div class="hd"><h1>매체별 AI 연구의 흐름</h1><span class="now" id="now"></span><span class="src">분야 10 × 물결 4 · 리뷰와 핵심 논문 조사(2026-11)</span></div>
+
+  <div id="board">
+    <div class="cols"><div></div>
+      <div class="col c1"><b><span class="n">1</span>머신러닝</b><i>– 2015</i></div>
+      <div class="col c2"><b><span class="n">2</span>딥러닝</b><i>2016 – 2018 전환</i></div>
+      <div class="col c3"><b><span class="n">3</span>물리모델 결합</b><i>2019 –</i></div>
+      <div class="col c4"><b><span class="n">4</span>LLM · 에이전트</b><i>2023 –</i></div>
+    </div>
+    <div id="rows"></div>
+    <div class="legend" id="legend"><span class="a">동료심사 문헌 있음</span><span class="b">초기(프리프린트 · 한두 편)</span><span class="c">— 이번 조사에서 찾지 못함</span></div>
+  </div>
+  <div id="gap"><div><b>평가서 예측 항목의 AI 적용</b><i>이번 조사에서 거의 찾지 못함</i><u>대기질 · 수질 · 해양 확산 · 온실가스 항목 — 매체 연구와 평가 실무의 거리</u></div></div>
+
+  <div id="side">
+    <div class="panel p0" data-s="S0">
+      <h2>조사 범위</h2>
+      <div class="it" data-b="S0.M:대기와 물"><div class="big">10<small>개 분야</small></div><p>대기 · 기상기후 · 수환경 · 해양 · 자연생태 · 소음진동 · 폐기물 · 토양지하수 · 주민소통 · 사회경제</p></div>
+      <div class="it" data-b="S0.F:열 개 분야의"><div class="big">4<small>개 물결</small></div><p>분야별 리뷰 논문과 핵심 개별 논문으로 본 연구의 순서</p></div>
+    </div>
+    <div class="panel p1" data-s="S1">
+      <h2>1 머신러닝</h2>
+      <div class="it txt" data-b="S1.F:얕은 인공신경망과"><p>얕은 인공신경망(ANN) · 랜덤포레스트 · 종 분포 모형</p></div>
+      <div class="it txt" data-b="S1.M:대기는 농도 예측"><p>대기 — 농도 예측</p></div>
+      <div class="it txt" data-b="S1.M:수환경은"><p>수환경 — 유량 · 수질</p></div>
+      <div class="it txt" data-b="S1.M:생태는"><p>생태 — 서식지 예측</p><cite>선정 변수 기반 지점 예측 단계</cite></div>
+    </div>
+    <div class="panel p2" data-s="S2">
+      <h2>2 딥러닝</h2>
+      <div class="it" data-b="S2.F:칠십육 점 팔 퍼센트"><div class="big">76.8<small>%</small></div><p>대기질 예보 논문 155편 중 딥러닝 비중</p><cite data-ref="A02"></cite></div>
+      <div class="it" data-b="S2.F:구십구 점 삼 퍼센트"><div class="big">99.3<small>%</small></div><p>카메라트랩 영상 자동 판독 비율</p><cite data-ref="E21"></cite></div>
+      <div class="it" data-b="S2.M2:수백 개 유역을"><div class="big">0.71<span class="arr">대</span>0.53</div><p>유역 통합 LSTM 대 물리모델(중앙값 NSE)</p><cite data-ref="C12"></cite></div>
+    </div>
+    <div class="panel p3" data-s="S3">
+      <h2>3 물리모델 결합</h2>
+      <div class="it" data-b="S3.M:만 배 이상"><div class="big">10,000<small>배 이상</small></div><p>Pangu-Weather 계산 속도 — 현업 수치예보 대비</p><cite data-ref="B13"></cite></div>
+      <div class="it" data-b="S3.M:구십 퍼센트에서"><div class="big">90<small>%</small></div><p>GraphCast — 검증 항목 1,380개 중 현업 예보 초과</p><cite data-ref="B14"></cite></div>
+      <div class="it txt" data-b="S3.F2:파랑과 지하수"><p>파랑 · 지하수 · 소음 — 대리모델과 물리 법칙 내장 신경망(PINN)</p></div>
+    </div>
+    <div class="panel p4" data-s="S4">
+      <h2>4 언어모델 · 에이전트</h2>
+      <div class="it" data-b="S4.M:열세 편을">
+        <div class="bars" id="bars"><div><em>13</em><s class="g" data-h="18"></s>– 2023 최대</div><div><em>41</em><s data-h="57"></s>2024</div><div><em>59</em><s data-h="82"></s>2025*</div></div>
+        <p>영향평가 × AI 논문 수(*11월 14일까지)</p><cite data-ref="K01"></cite></div>
+      <div class="it" data-b="S4.F:오십삼 퍼센트에서"><div class="big">53<span class="arr">→</span>79<small>%</small></div><p>GPT 스크리닝 판정 정확도(실제 평가 20건)</p><cite data-ref="K15"></cite></div>
+      <div class="it" data-b="S4.M2:삼 점 칠 일 점"><div class="big">3.71<small>/ 5</small></div><p>에이전트 평가서 초안의 정확성 점수(최고값)</p><cite data-ref="K11"></cite></div>
+    </div>
+    <div class="panel p5" data-s="S5">
+      <h2>분야별 속도 차</h2>
+      <div class="it txt" data-b="S5.F:이미 현업에"><p>현업 진입 — 기상 예보 · 홍수예보 · 생태 조사 자동화 · 공개의견 분석</p><cite>왼쪽 판의 초록 밑줄 분야</cite></div>
+      <div class="it txt" data-b="S5.M:평가서의 예측 항목에"><p>평가서 예측 항목의 AI 적용 — 이번 조사에서 거의 찾지 못함</p></div>
+      <div class="it txt" data-b="S5.M:아직 떨어져"><p>매체 연구와 평가 실무의 거리</p></div>
+    </div>
+    <div class="panel p6" data-s="S6">
+      <h2>네 개의 물결</h2>
+      <div class="it txt" data-b="S6.F:머신러닝에서 딥러닝으로"><p>1 머신러닝 → 2 딥러닝</p></div>
+      <div class="it txt" data-b="S6.F:언어모델과 에이전트까지"><p>3 물리모델 결합 → 4 언어모델 · 에이전트</p></div>
+      <div class="it txt" data-b="S6.M:이제 매체별로"><p>다음 — 매체별 흐름과 환경영향평가와의 거리</p></div>
+    </div>
+  </div>
+
+  <div id="cap"><span class="who" id="who"></span><p id="sub"></p></div>
+  <div id="bar"><button id="pp">▶ 재생</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="clock"></span></div>
+  <div id="veil"></div>
+  <div id="start"><b>매체별 AI 연구의 흐름</b><i>약 2분 50초 · 남 · 여 교대 나레이션</i><button id="go">▶ 재생 (Enter)</button></div>
+</div>
+
+<script src="audio/media_ai_flow/timeline.js"></script>
+<script src="media_flow_refs.js"></script>
+<script>
+(() => {
+  'use strict';
+  const TL = window.MEDIA_FLOW_TIMELINE, REFS = (window.MEDIA_FLOW_REFS || {}).refs || {};
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const fit = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; };
+  addEventListener('resize', fit); fit();
+
+  /* 판의 칸 — 집계.md 2절. 상태: 1 있음 · 2 초기 · 0 찾지 못함. 물결 3 = 에뮬레이터 또는 물리 기반, 물결 4 = LLM 또는 에이전트 가운데 앞선 쪽 */
+  const FIELDS = [
+    ['대기환경',       ['ANN 농도 예측', 1], ['LSTM · GNN 예보', 1],        ['CTM 에뮬레이터', 1], ['배출량 · 모델 운전', 2], 0],
+    ['기상 · 기후',    ['통계 상세화', 1],   ['CNN 상세화', 1],             ['AI 중기예보', 1],           ['기후 LLM', 1], 1],
+    ['수환경',         ['ANN · 랜덤포레스트', 1], ['유역 통합 LSTM', 1],     ['미분 가능 수문모델', 2],     ['LLM · 보정 에이전트', 1], 1],
+    ['해양환경',       ['SVM · ANN 탐지', 1], ['영상 분할 · 음향', 1],  ['파랑 대리 · PINN', 1],      ['해양 LLM', 2], 0],
+    ['자연생태환경',   ['MaxEnt 종 분포', 1], ['카메라트랩 · 음향', 1],      ['', 0],                      ['문헌 추출 LLM', 1], 1],
+    ['소음 · 진동',    ['회귀식 · ML 예측', 1], ['음원 분류 CNN', 1],        ['대리모형 · PINN', 2],       ['LLM 서술', 2], 0],
+    ['폐기물',         ['ANN 발생량 예측', 1], ['영상 선별', 1],             ['물리 제약 학습', 2],        ['전과정평가 에이전트', 2], 0],
+    ['토양 · 지하수',  ['ANN · SVM 수위', 1], ['LSTM · CNN', 1],            ['대리모형 · PINN', 1],       ['수문 LLM 벤치마크', 2], 0],
+    ['주민소통',       ['사전 기반 감성분석', 2], ['BERT 계열 분류', 1],     ['', 0],                      ['LLM 분류 · 요약', 1], 1],
+    ['사회 · 경제',    ['랜덤포레스트', 1],   ['거리뷰 경관 지각', 1],       ['', 0],                      ['', 0], 0],
+  ];
+  const rows = $('rows');
+  FIELDS.forEach((f, r) => {
+    const row = document.createElement('div'); row.className = 'row';
+    const n = document.createElement('div'); n.className = 'fld'; n.dataset.r = r;
+    n.innerHTML = `<span class="t">${f[0]}</span>`; n.dataset.live = f[5];
+    row.appendChild(n);
+    for (let w = 1; w <= 4; w++) {
+      const [label, st] = f[w], c = document.createElement('div');
+      c.className = `cell w${w}` + (st === 2 ? ' early' : st === 0 ? ' none' : ''); c.dataset.r = r; c.dataset.w = w;
+      c.textContent = st === 0 ? '—' : label; row.appendChild(c);
+    }
+    rows.appendChild(row);
+  });
+  document.querySelectorAll('cite[data-ref]').forEach(c => { const r = REFS[c.dataset.ref]; c.textContent = r ? r.label : ''; });
+
+  /* 낭독 표기 → 화면 표기 */
+  const DISP = [['이천십육 년에서 이천십팔 년', '2016년에서 2018년'], ['칠십육 점 팔 퍼센트', '76.8%'], ['구십구 점 삼 퍼센트', '99.3%'], ['엘에스티엠', 'LSTM'],
+    ['만 배 이상', '1만 배 이상'], ['천삼백팔십 개', '1,380개'], ['구십 퍼센트', '90%'], ['열세 편', '13편'], ['이천이십사 년 마흔한 편', '2024년 41편'],
+    ['이천이십오 년 쉰아홉 편', '2025년 59편'], ['오십삼 퍼센트', '53%'], ['칠십구 퍼센트', '79%'], ['오 점 만점에 삼 점 칠 일 점', '5점 만점에 3.71점'], ['열 개 분야', '10개 분야']];
+  const disp = s => DISP.reduce((a, [k, v]) => a.split(k).join(v), s);
+
+  const B = TL.beats, sc = Object.fromEntries(TL.scenes.map(s => [s.id, s]));
+  const WAVE_AT = [null, B['S1.F:첫 번째 물결은'], B['S2.M:두 번째 물결은'], B['S3.F:세 번째 물결은'], B['S4.M:네 번째 물결은']];
+  const NOW = [[0, ''], [WAVE_AT[1], '1 머신러닝'], [WAVE_AT[2], '2 딥러닝'], [WAVE_AT[3], '3 물리모델 결합'], [WAVE_AT[4], '4 언어모델 · 에이전트'], [sc.S5.start, '분야별 속도 차'], [sc.S6.start, '네 개의 물결']];
+  const NOWC = ['var(--accent)', 'var(--w1)', 'var(--w2)', 'var(--w3)', 'var(--w4)', 'var(--ink)', 'var(--accent)'];
+  const F0 = B['S0.M:대기와 물'], LIVE0 = B['S5.F:이미 현업에'], GAP0 = B['S5.M:평가서의 예측 항목에'], GAP1 = sc.S6.start;
+  const els = { fld: [...document.querySelectorAll('.fld')], cell: [...document.querySelectorAll('.cell')], col: [...document.querySelectorAll('.col')],
+    panel: [...document.querySelectorAll('.panel')], it: [...document.querySelectorAll('.it')], bars: [...document.querySelectorAll('#bars > div')] };
+  const BAR_AT = [B['S4.M:열세 편을'], B['S4.M:마흔한 편'], B['S4.M:쉰아홉 편']];
+
+  function render(t){
+    els.fld.forEach((e, r) => { e.classList.toggle('on', t >= F0 + r * .55); const lv = t >= LIVE0 && t < GAP1; e.classList.toggle('live-on', lv && e.dataset.live === '1'); e.parentNode.classList.toggle('dim', lv && e.dataset.live !== '1'); });
+    els.col.forEach((e, k) => e.classList.toggle('on', t >= WAVE_AT[k + 1]));
+    els.cell.forEach(e => e.classList.toggle('on', t >= WAVE_AT[+e.dataset.w] + .5 + (+e.dataset.r) * .22));
+    $('legend').classList.toggle('on', t >= WAVE_AT[3] + 3);
+    $('gap').classList.toggle('on', t >= GAP0 && t < GAP1);
+    let k = 0; NOW.forEach((n, j) => { if (t >= n[0]) k = j; });
+    $('now').textContent = NOW[k][1]; $('now').style.color = NOWC[k];
+    const scene = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+    els.panel.forEach(p => p.classList.toggle('on', p.dataset.s === scene.id));
+    els.it.forEach(e => e.classList.toggle('on', t >= B[e.dataset.b]));
+    els.bars.forEach((d, j) => { const on = t >= BAR_AT[j]; d.classList.toggle('on', on); const s = d.querySelector('s'); s.style.height = (on ? s.dataset.h : 0) + 'px'; });
+    const sen = TL.sentences.find(s => t >= s.start - .15 && t < s.end);
+    $('sub').textContent = sen ? disp(sen.text) : '';
+    const who = $('who'); who.className = 'who' + (sen ? ' ' + sen.spk : ''); who.textContent = sen ? (sen.spk === 'M' ? '남' : '여') : '';
+    $('seek').value = Math.round(t / TL.duration * 1000);
+    const mm = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+    $('clock').textContent = `${mm(t)} / ${mm(TL.duration)}`;
+    const END = TL.duration - 1.6; $('veil').style.opacity = t > END ? Math.min(1, (t - END) / 1.4) : 0;
+  }
+
+  /* ── 재생 — 시각은 소리(audio.currentTime)가 정한다. 점검용 ?t=초 는 소리 없이 그 시각의 그림만 ── */
+  const inDeck = window.parent !== window;
+  const q = new URLSearchParams(location.search);
+  const audio = new Audio('audio/media_ai_flow/narration.m4a'); audio.preload = 'auto';
+  const bgm = new Audio('audio/배경음악/02_2편배경음악.mp4'); bgm.loop = true; bgm.preload = 'none';
+  const BGM_VOL = q.get('bgm') === '0' ? 0 : .12;
+  let armed = false, fadeAt = 0, endSent = false, idleT = 0;
+  const tellClose = soft => { if (inDeck) { try { parent.postMessage({ deck: 'film-close', ...(soft ? { soft: true } : {}) }, '*'); } catch (e) {} } };
+  function play(){ armed = true; $('start').classList.add('off'); audio.volume = 1; audio.play().catch(() => {}); if (BGM_VOL) { bgm.volume = BGM_VOL; bgm.play().catch(() => {}); } $('pp').textContent = '❚❚ 일시정지'; wake(); }
+  function pause(){ audio.pause(); bgm.pause(); $('pp').textContent = '▶ 재생'; }
+  function toggle(){ if (audio.paused) play(); else pause(); }
+  function stopAll(){ armed = false; fadeAt = 0; endSent = false; pause(); try { audio.currentTime = 0; bgm.currentTime = 0; } catch (e) {} audio.volume = 1; $('start').classList.remove('off'); render(0); }
+  function fadeOut(){ if (!fadeAt) fadeAt = performance.now(); }
+  function wake(){ $('bar').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (!audio.paused) $('bar').classList.add('idle'); }, 2500); }
+  function tick(now){
+    if (fadeAt) { const k = Math.max(0, 1 - (now - fadeAt) / 800); audio.volume = k; bgm.volume = BGM_VOL * k; if (k === 0) { pause(); fadeAt = 0; } }
+    else if (armed && !audio.paused && BGM_VOL) { const left = TL.duration - audio.currentTime; bgm.volume = BGM_VOL * Math.max(0, Math.min(1, left / 3)); }
+    if (armed) render(audio.currentTime);
+    if (armed && (audio.ended || audio.currentTime >= TL.duration - .05) && !endSent) { endSent = true; pause(); tellClose(false); if (!inDeck) $('pp').textContent = '▶ 재생'; }
+    requestAnimationFrame(tick);
+  }
+  $('go').addEventListener('click', play); $('pp').addEventListener('click', toggle);
+  $('seek').addEventListener('input', () => { const t = $('seek').value / 1000 * TL.duration; audio.currentTime = t; endSent = false; if (!armed) { armed = true; $('start').classList.add('off'); } render(t); });
+  addEventListener('mousemove', wake);
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); stopAll(); tellClose(false); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    else if (['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key) && inDeck) { e.preventDefault(); fadeOut(); tellClose(true); }
+  }, true);
+  addEventListener('message', e => { const d = e.data; if (!d || typeof d !== 'object') return;
+    if (d.film === 'stop') stopAll(); else if (d.film === 'play') toggle(); else if (d.film === 'fade') fadeOut(); else if (d.film === 'wake') wake(); });
+
+  if (q.has('t')) { $('start').classList.add('off'); render(Number(q.get('t'))); }
+  else { render(0); requestAnimationFrame(tick); if (q.get('autoplay') === '1') play(); }
+  window.__film = { render, get t() { return audio.currentTime; }, TL };   // 점검 스크립트용
+})();
+</script>
+</body>
+</html>
