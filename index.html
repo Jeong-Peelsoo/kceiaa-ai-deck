@@ -49,6 +49,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>환경영향평가 AI 자동화 · 과학화 연구 동향과 전망</title>
+<!-- 발표 도구(2026-11-29) — 레이저 · 펜 · 형광펜 · 손글씨 텍스트 · 영역 강조 · 영역 확대 등. 키 처리기를 덱보다 먼저 걸려고 머리에서 부른다(tools/present/present.js 머리 주석) -->
+<link rel="stylesheet" href="tools/present/present.css?v=20261129">
+<script src="tools/present/present.js?v=20261129"></script>
 <!-- 2026-11-16 사용자 지시("1페이지 지구 로딩시간 많이 걸린다 — 시각화는 그대로 두고 더 가볍게") — 표지 지구(module/globe-sdgs-day.html)가 쓰는 자산을 덱을 열자마자 먼저 받는다.
      종전에는 지구 모듈이 제 문서를 읽은 뒤에야 이 파일들을 청했고(느린 회선에서 덱의 다른 그림 · 영상 30 MB 와 대역을 나눠 20 Mbps 에서 약 9초, 5 Mbps 에서 약 27초 뒤에야 다 받았다 — 실측),
      이제는 먼저 · 높은 순위로 받고, 표지 밖의 그림(fetchpriority=low) · 영상(preload=none) · 장 스크립트(fetchpriority=low)는 뒤로 미룬다. 지구의 모습 · 인자는 그대로다. -->
@@ -2408,6 +2411,8 @@
   .pt-r.h{border-top:0;border-bottom:2px solid var(--ink);padding:0 0 8px;font-size:14.5px;font-weight:700;letter-spacing:.06em;color:var(--dim)}
   .pt-r.h + .pt-r{border-top:0}
   .pt-r > b{font-size:21.5px;font-weight:800;letter-spacing:-.035em;line-height:1.2;color:var(--ink)}
+  .pt-r > b{position:relative;padding-left:52px}
+  .pt-r > b img{position:absolute;left:0;top:3px;width:38px;height:38px;border-radius:9px;object-fit:contain}   /* 도구별 공식 아이콘(2026-11-29 사용자 지시) — image/tool_*, 출처 sources.md */
   .pt-r > b small{display:block;margin-top:3px;font-size:14px;font-weight:500;letter-spacing:-.01em;color:var(--dim)}
   .pt-r > em{font-style:normal;font-family:"Inter",var(--f);font-size:21px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center}
   .pt-r > em::after{content:"";height:14px;border-radius:2px;width:calc(var(--v) * 4.7px);background:var(--gray-d)}   /* 2026-11-28 사용자 지시 — 막대를 크고 길게(1% = 4.7px) */
@@ -2418,6 +2423,46 @@
   .pt-r.me > b i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-left:9px;vertical-align:.18em}
   .pt-r.me > em::after{background:var(--brand)}
   .pro-n i.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:6px;vertical-align:.05em}
+
+  /* 2-1 · 2-2 — 자율형 AI 에이전트 두 장(#s-pro-auto 이용 규모 · #s-pro-auto-use 도입 · 생산성 조사, 2026-11-29 신설 · 사용자 지시)
+     근거 — 문서/리서치/최신동향-자료/자료목록_C_자율형에이전트.md. ⚠ 수치는 2026-11-29 원문 열람 값 — 고치지 않는다. 조사마다 대상 · 정의가 달라 한 축의 막대로 합치지 않는다. */
+  .pau{display:grid;grid-template-columns:600px minmax(0,1fr);column-gap:76px;align-items:start}
+  .pau .cap{padding-bottom:9px;border-bottom:2px solid var(--ink)}
+  .pau-p{position:relative;padding:18px 0 20px;border-top:1px solid var(--hair)}
+  .pau-p > img{position:absolute;right:0;top:14px;width:104px;height:104px;border-radius:22px;object-fit:cover;border:1px solid var(--hair)}   /* 공식 아이콘(2026-11-29 사용자 지시) — image/agent_*_icon.png, 출처 sources.md */
+  .pau .cap + .pau-p{border-top:0}
+  .pau-p > b{display:block;font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--ink)}
+  .pau-p > b small{display:block;margin-top:5px;font-size:14.5px;font-weight:500;letter-spacing:-.01em;color:var(--dim)}
+  .pau-p > p{margin:8px 0 0;font-size:17.5px;line-height:1.45;letter-spacing:-.02em;color:var(--mut);word-break:keep-all}
+  .pau-k{display:flex;gap:40px;margin-top:12px}
+  .pau-k b{display:block;font-family:"Inter",var(--f);font-size:44px;font-weight:800;letter-spacing:-.045em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .pau-k div:first-child b{color:var(--accent)}
+  .pau-k span{display:block;margin-top:6px;font-size:15px;font-weight:700;color:var(--mut);letter-spacing:-.02em}
+  .pau-x{display:block;margin-top:11px;font-size:16px;line-height:1.45;letter-spacing:-.02em;color:var(--mut);word-break:keep-all}
+  .pau-rk > div{display:grid;grid-template-columns:30px 190px 84px minmax(0,1fr);column-gap:14px;align-items:center;height:41px;border-top:1px solid var(--hair);font-size:19px;letter-spacing:-.025em;color:var(--mut)}
+  .pau-rk > div:first-child{border-top:0}
+  .pau-rk i{font-style:normal;font-family:"Inter",var(--f);font-size:14px;font-weight:700;color:var(--dim)}
+  .pau-rk b{font-weight:600;color:var(--ink)}
+  .pau-rk em{font-style:normal;font-family:"Inter",var(--f);font-size:17px;font-weight:700;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  .pau-rk u{display:block;height:13px;border-radius:2px;text-decoration:none;min-width:3px;width:calc(var(--v) * .255px);background:var(--gray-d)}
+  .pau-rk .t b{font-weight:800;color:var(--accent)} .pau-rk .t em{color:var(--accent)} .pau-rk .t u{background:var(--brand)}
+  .pau-lg{margin:12px 0 0;font-size:14.5px;color:var(--dim);line-height:1.5}
+  .pau-lg i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:6px;vertical-align:.05em}
+
+  .pas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:54px;align-items:start}
+  .pas .cap{padding-bottom:9px;border-bottom:2px solid var(--ink)}
+  .pas-i{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:16px;align-items:start;padding:13px 0 14px;border-top:1px solid var(--hair)}
+  .pas .cap + .pas-i{border-top:0}
+  .pas-i > b{font-family:"Inter",var(--f);font-size:42px;font-weight:800;letter-spacing:-.045em;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pas-i > b small{font-size:22px;font-weight:700;letter-spacing:0;margin-left:1px}
+  .pas-i > b.w{font-family:var(--f);font-size:27px;letter-spacing:-.04em;line-height:1.5}
+  .pas-i.k > b{color:var(--accent)}
+  .pas-i span{display:block;font-size:17.5px;font-weight:600;line-height:1.38;letter-spacing:-.025em;color:var(--ink);word-break:keep-all}
+  .pas-i span small{display:block;margin-top:3px;font-size:13.5px;font-weight:500;letter-spacing:-.01em;color:var(--dim)}
+  .pas-t{margin:0;padding:13px 0 0;border-top:1px solid var(--hair);font-size:16px;line-height:1.5;letter-spacing:-.02em;color:var(--mut);word-break:keep-all}
+  .pas-t b{color:var(--ink);font-weight:800}
+  .pas-key{margin:18px 0 0;font-size:25px;font-weight:600;letter-spacing:-.035em;color:var(--mut)}
+  .pas-key b{color:var(--ink);font-weight:800;box-shadow:inset 0 -.26em rgba(144,195,31,.38)}
 
   /* 3 — 환경평가 업무 적용 */
   .pa-r{display:grid;grid-template-columns:300px minmax(0,1.15fr) minmax(0,1fr);column-gap:74px;align-items:baseline;padding:19px 0 20px;border-top:1px solid var(--hair);
@@ -2879,7 +2924,7 @@
       <path class="af-loop" d="M654 603 H26 V370 H56" marker-end="url(#af-ar)"/>
       <text class="af-ll" x="340" y="595" text-anchor="middle">다음 사업 평가의 근거</text>
       <text class="af-ll" x="1012"><tspan x="1012" y="596"><tspan class="b tgo">03 자산화</tspan><tspan dx="12">현장 자료 · 검증 · 검토 지식 → AI 의 근거</tspan></tspan><tspan x="1012" y="622">평가 경험은 산업의 자산</tspan></text>
-      <text class="af-note" x="1432" y="656" text-anchor="end">개념도 — 발표자 구성(단계별 근거 수준은 78쪽)</text>
+      <text class="af-note" x="1432" y="656" text-anchor="end">개념도 — 발표자 구성(단계별 근거 수준은 80쪽)</text>
       <path class="af-drop" d="M68 420 V548"/><circle class="af-dot" cx="68" cy="548" r="4.5"/>
       <rect class="af-step" x="60" y="296" width="150" height="124"/>
       <text class="af-no" x="72" y="320">1</text>
@@ -2997,18 +3042,103 @@
     <h2 class="htop">주요 개발 에이전트 비교 — <em>이용률 · 용도 · 강점</em></h2>
     <div class="pt">
       <div class="pt-r h"><span>도구 · 유형</span><span>이용률(%)</span><span>주 용도</span><span>강점</span></div>
-      <div class="pt-r me"><b>Claude Code<i></i><small>터미널 · IDE 에이전트</small></b><em style="--v:65.5">65.5</em><span>폴더 · 코드 기반 분석, 스크립트 · 업무 흐름 자동화</span><span>복수 파일 작업, 프로젝트 지침 · 반복 작업 관리</span></div>
-      <div class="pt-r"><b>GitHub Copilot<small>IDE · 클라우드</small></b><em style="--v:58.7">58.7</em><span>코드 보조, IDE 에이전트, GitHub 작업 위임</span><span>기존 VS Code · GitHub 업무와 결합 용이</span></div>
-      <div class="pt-r me"><b>OpenAI Codex<i></i><small>앱 · CLI · IDE · 클라우드</small></b><em style="--v:29.5">29.5</em><span>코드 실행, 자료 변환 · 분석, 문서 · 업무 도구 제작</span><span>로컬 · 클라우드 작업, 범용 지식노동 확장</span></div>
-      <div class="pt-r"><b>Cursor<small>AI 중심 IDE</small></b><em style="--v:25.5">25.5</em><span>코드 작성 · 수정 · 디버깅, 앱 구축</span><span>편집기 안에서 코드 탐색 · 수정 · 검토</span></div>
-      <div class="pt-r me"><b>Google Antigravity<i></i><small>에이전트 개발환경</small></b><em style="--v:16">16.0</em><span>복수 에이전트 개발 · 브라우저 검증</span><span>병렬 작업 · 브라우저 연동</span></div>
-      <div class="pt-r"><b>JetBrains AI / Junie<small>IDE 보조 · 에이전트</small></b><em style="--v:12.8">12.8</em><span>PyCharm · IntelliJ 등에서 코드 분석 · 개발</span><span>언어별 IDE 분석 · 디버깅 기능과 결합</span></div>
-      <div class="pt-r"><b>Windsurf<small>현 Devin Desktop</small></b><em style="--v:6.5">6.5</em><span>AI 중심 편집기, 다중 파일 수정 · 개발</span><span>편집기와 에이전트 통합</span></div>
-      <div class="pt-r"><b>Orca<small>오케스트레이션 IDE</small></b><em class="na">미공개</em><span>Claude Code · Codex 등 병렬 실행, Git worktree 관리</span><span>작업별 격리, 여러 에이전트 교차 검토</span></div>
+      <div class="pt-r me"><b><img src="image/tool_claude.png" alt="">Claude Code<i></i><small>터미널 · IDE 에이전트</small></b><em style="--v:65.5">65.5</em><span>폴더 · 코드 기반 분석, 스크립트 · 업무 흐름 자동화</span><span>복수 파일 작업, 프로젝트 지침 · 반복 작업 관리</span></div>
+      <div class="pt-r"><b><img src="image/tool_copilot.svg" alt="">GitHub Copilot<small>IDE · 클라우드</small></b><em style="--v:58.7">58.7</em><span>코드 보조, IDE 에이전트, GitHub 작업 위임</span><span>기존 VS Code · GitHub 업무와 결합 용이</span></div>
+      <div class="pt-r me"><b><img src="image/tool_codex.png" alt="">OpenAI Codex<i></i><small>앱 · CLI · IDE · 클라우드</small></b><em style="--v:29.5">29.5</em><span>코드 실행, 자료 변환 · 분석, 문서 · 업무 도구 제작</span><span>로컬 · 클라우드 작업, 범용 지식노동 확장</span></div>
+      <div class="pt-r"><b><img src="image/tool_cursor.png" alt="">Cursor<small>AI 중심 IDE</small></b><em style="--v:25.5">25.5</em><span>코드 작성 · 수정 · 디버깅, 앱 구축</span><span>편집기 안에서 코드 탐색 · 수정 · 검토</span></div>
+      <div class="pt-r me"><b><img src="image/tool_antigravity.png" alt="">Google Antigravity<i></i><small>에이전트 개발환경</small></b><em style="--v:16">16.0</em><span>복수 에이전트 개발 · 브라우저 검증</span><span>병렬 작업 · 브라우저 연동</span></div>
+      <div class="pt-r"><b><img src="image/tool_junie.png" alt="">JetBrains AI / Junie<small>IDE 보조 · 에이전트</small></b><em style="--v:12.8">12.8</em><span>PyCharm · IntelliJ 등에서 코드 분석 · 개발</span><span>언어별 IDE 분석 · 디버깅 기능과 결합</span></div>
+      <div class="pt-r"><b><img src="image/tool_windsurf.png" alt="">Windsurf<small>현 Devin Desktop</small></b><em style="--v:6.5">6.5</em><span>AI 중심 편집기, 다중 파일 수정 · 개발</span><span>편집기와 에이전트 통합</span></div>
+      <div class="pt-r"><b><img src="image/tool_orca.png" alt="">Orca<small>오케스트레이션 IDE</small></b><em class="na">미공개</em><span>Claude Code · Codex 등 병렬 실행, Git worktree 관리</span><span>작업별 격리, 여러 에이전트 교차 검토</span></div>
     </div>
-    <p class="pro-n"><i class="dot"></i>발표자 사용 도구 · 이용률 — Stack Overflow 2026 의 최근 1년 사용 경험률(복수 선택). JetBrains AI 는 항목 전체 수치(Junie 단독 아님) · 용도 · 강점은 공식 기능을 토대로 한 정성 평가이며 성능 벤치마크가 아님 · 2026.11 기준, 기능 · 요금 · 보안 설정은 도입 전 재확인</p>
+    <p class="pro-n"><i class="dot"></i>발표자 사용 도구 · 그림은 각 도구의 공식 아이콘 · 이용률 — Stack Overflow 2026 의 최근 1년 사용 경험률(복수 선택). JetBrains AI 는 항목 전체 수치(Junie 단독 아님) · 용도 · 강점은 공식 기능을 토대로 한 정성 평가이며 성능 벤치마크가 아님 · 2026.11 기준, 기능 · 요금 · 보안 설정은 도입 전 재확인</p>
   </div>
   <div class="foot"><span>자료 — 환경영향평가 AI 업무자동화 정리(2026.11.28 확인, 각 도구 공식 문서 기반)</span><span class="r"></span></div>
+</section>
+
+<!-- 자율형 AI 에이전트 두 장 (2026-11-29 신설, 사용자 지시 — 6쪽 `pro-tools` 뒤) — 7쪽 이용 규모 · 8쪽 도입 · 생산성 조사.
+     근거는 문서/리서치/최신동향-자료/자료목록_C_자율형에이전트.md · sources.md. 수치는 2026-11-29 에 원문을 열어 확인한 것만 실었다.
+     ⚠ GitHub 별 · OpenRouter 순위는 열람 시점 값(실시간 변동). 별 수 · 클론 수는 사용자 수가 아니다.
+     ⚠ 조사마다 대상 · 문항 · 정의가 다르다 — 짝비교 · 증감으로 읽지 않는다. Adecco(에이전트 사용 74%, 정의 불명) · PwC(원문 열람 실패) 수치는 넣지 않았다. -->
+<section class="slide pro" data-key="pro-auto" id="s-pro-auto">
+  <div class="head"><span class="rh"><i><b></b><b></b><b></b></i>프롤로그</span>
+    <span class="r">자동화 관점 — 자율형 AI 에이전트</span></div>
+  <div class="body">
+    <h2 class="htop">자율형 AI 에이전트 — <em>OpenClaw · Hermes Agent 의 이용 규모</em></h2>
+    <div class="pau">
+      <div>
+        <p class="cap">오픈소스 자율형 에이전트 2종</p>
+        <div class="pau-p">
+          <img src="image/agent_openclaw_icon.png" alt="OpenClaw 공식 앱 아이콘(바닷가재 캐릭터)">
+          <b>OpenClaw<small>OpenClaw Foundation · 2025.11 최초 공개 · MIT 라이선스</small></b>
+          <p>사용자 컴퓨터에서 실행, 언어모델 기반 과업 수행</p>
+          <div class="pau-k"><div><b>395.4k</b><span>GitHub 별</span></div><div><b>83.0k</b><span>포크</span></div></div>
+          <span class="pau-x">2026.03 GitHub 별 수 1위 소프트웨어 프로젝트(React 추월)</span>
+        </div>
+        <div class="pau-p">
+          <img src="image/agent_hermes_icon.png" alt="Hermes Agent 공식 앱 아이콘">
+          <b>Hermes Agent<small>Nous Research · 2026.02 최초 공개 · MIT 라이선스</small></b>
+          <p>오픈소스 자율형 AI 에이전트</p>
+          <div class="pau-k"><div><b>266.9k</b><span>GitHub 별</span></div><div><b>60.6k</b><span>포크</span></div><div><b>2,400만+</b><span>저장소 복제(회사 발표)</span></div></div>
+          <span class="pau-x">세계 AI 토큰 사용량의 약 2.5%(회사 추정) · 기업가치 15억 달러(2026.10)</span>
+        </div>
+      </div>
+      <div>
+        <p class="cap">OpenRouter 일간 앱 토큰 사용량 순위 — 상위 10</p>
+        <div class="pau-rk">
+          <div><i>1</i><b>Claude Code</b><em>1.7T</em><u style="--v:1700"></u></div>
+          <div class="t"><i>2</i><b>Hermes Agent</b><em>1.7T</em><u style="--v:1700"></u></div>
+          <div><i>3</i><b>Kilo Code</b><em>1.1T</em><u style="--v:1100"></u></div>
+          <div><i>4</i><b>pi</b><em>714.4B</em><u style="--v:714.4"></u></div>
+          <div><i>5</i><b>Codex</b><em>343.7B</em><u style="--v:343.7"></u></div>
+          <div><i>6</i><b>omp</b><em>260.6B</em><u style="--v:260.6"></u></div>
+          <div><i>7</i><b>DeepSeek Harness</b><em>256.1B</em><u style="--v:256.1"></u></div>
+          <div class="t"><i>8</i><b>OpenClaw</b><em>202.4B</em><u style="--v:202.4"></u></div>
+          <div><i>9</i><b>Strix</b><em>198.9B</em><u style="--v:198.9"></u></div>
+          <div><i>10</i><b>OpenHands</b><em>164.2B</em><u style="--v:164.2"></u></div>
+        </div>
+        <p class="pau-lg"><i></i>자율형 에이전트 2종 · 단위 — 토큰(T = 조, B = 십억) · OpenRouter 경유 사용량만 집계</p>
+      </div>
+    </div>
+    <p class="pro-n">GitHub 별 · 포크 · OpenRouter 순위는 2026.11.29 열람 값(실시간 변동) · 별 수 · 복제 수는 사용자 수가 아님 — 두 제품 모두 공식 활성 사용자 수 미공개 · 복제 수 · 토큰 비중은 Nous Research 자체 발표로 독립 검증 없음 · 캐릭터 그림은 각 저장소의 공식 앱 아이콘 · 두 제품 사용자의 용도별 비율 조사는 미확인</p>
+  </div>
+  <div class="foot"><span>자료 — GitHub 저장소(openclaw · NousResearch/hermes-agent) · OpenRouter Apps · TechCrunch(2026.10.07) · arXiv 2608.05201 · 위키백과(2026.11.29 확인)</span><span class="r"></span></div>
+</section>
+
+<section class="slide pro" data-key="pro-auto-use" id="s-pro-auto-use">
+  <div class="head"><span class="rh"><i><b></b><b></b><b></b></i>프롤로그</span>
+    <span class="r">자동화 관점 — 에이전트 도입 · 생산성 조사</span></div>
+  <div class="body">
+    <h2 class="htop">AI 에이전트 도입 · 생산성 조사 — <em>이용률 · 업무 자동화 · 통제</em></h2>
+    <div class="pas">
+      <div>
+        <p class="cap">이용률 — 조직 · 근로자</p>
+        <div class="pas-i k"><b>88<small>%</small></b><span>에이전트 사용 · 시험 기업, 운영 단계 71%<small>Zapier 2026 · 기업 임원 500명 이상</small></span></div>
+        <div class="pas-i"><b>54<small>%</small></b><span>에이전트 배치 조직<small>KPMG 2026 1분기 · 미국 매출 10억 달러 이상 기업 임원 237명</small></span></div>
+        <div class="pas-i"><b>17<small>%</small></b><span>실제 업무 적용 재직자<small>삼성SDS 2026.05 · 국내 재직자 1,750명</small></span></div>
+        <div class="pas-i"><b class="w">한 자릿수</b><span>사업 기능별 에이전트 배치율(거의 전 기능)<small>Stanford AI Index 2026</small></span></div>
+      </div>
+      <div>
+        <p class="cap">생산성 · 업무 자동화</p>
+        <div class="pas-i k"><b>9.2<small>%</small></b><span>평균 업무 시간 절감 — 주 3.7시간, 전년 3.8%<small>한국은행 2026.11 · 생성형 AI 전반(에이전트 문항 없음)</small></span></div>
+        <div class="pas-i"><b>+24<small>%</small></b><span>코딩 에이전트 도입자의 병합 PR 증가<small>Microsoft 사내 관찰 연구 · arXiv 2607.01418</small></span></div>
+        <div class="pas-i"><b>73<small>%</small></b><span>복수 기능 연계 업무 흐름 자동화 조직<small>KPMG 2026 1분기</small></span></div>
+        <div class="pas-i"><b>30<small>%</small></b><span>과반 작업의 무개입 처리 응답<small>Zapier 2026 · 에이전트 사용 기업 임원</small></span></div>
+        <p class="pas-t"><b>최다 용도</b> — 문서 분석 · 요약, 자료 추출 · 입력(Zapier 2026)</p>
+      </div>
+      <div>
+        <p class="cap">통제 · 보안</p>
+        <div class="pas-i k"><b>63<small>%</small></b><span>에이전트 산출물의 사람 검증 의무화 조직 — 전년 22%<small>KPMG 2026 1분기</small></span></div>
+        <div class="pas-i"><b>52<small>%</small></b><span>도입 우려 1위 — 사내 정보 · 개인정보 유출<small>삼성SDS 2026.05</small></span></div>
+        <div class="pas-i"><b>13.5<small>만+</small></b><span>인터넷 노출 OpenClaw 인스턴스<small>The Register 보도(2026.02.09)</small></span></div>
+        <div class="pas-i"><b>824<small>개</small></b><span>OpenClaw 스킬 장터의 악성 스킬 — 최초 점검 341개<small>Koi Security 2026.02</small></span></div>
+        <p class="pas-t"><b>사용 제한</b> — 카카오 · 네이버 사내망 · 업무 기기, 중국 일부 정부기관 · 국유은행(보도)</p>
+      </div>
+    </div>
+    <p class="pas-key">도입 확산 대비 무개입 자동화 제한 — <b>사람 검증 전제의 업무 자동화</b></p>
+    <p class="pro-n">조사별 대상 · 문항 · 에이전트 정의 상이 — 수치 간 직접 비교 불가 · Zapier · KPMG · 삼성SDS · Microsoft 는 기업 자체 조사(삼성SDS 는 에이전트 플랫폼 판매사) · 무작위 대조 실험(METR 2026.02, 개발자 57명)은 신뢰구간에 0 포함 — 효과 미확정 · 코딩 이외 자율형 에이전트의 생산성 실측 연구는 미확인 · 국내 환경영향평가 실무 수치가 아님</p>
+  </div>
+  <div class="foot"><span>자료 — Zapier · KPMG · 삼성SDS · Stanford AI Index · 한국은행 이슈노트 · arXiv 2607.01418 · METR · The Register · Koi Security · The Korea Times(2026.11.29 확인)</span><span class="r"></span></div>
 </section>
 
 <section class="slide pro" data-key="pro-apply" id="s-pro-apply">
@@ -6538,8 +6668,8 @@
      ⚠ 장을 끼우거나 빼면 키 · preloadAt 을 함께 고친다(종전 키 이동 이력은 git log 에 있다). */
   /* 아래 주석의 쪽 번호는 이 축약본(33쪽) 기준이다 */
   const FILMS = {   // 2026-11-28 KCEIAA 판 — 0-base 장 번호. 장을 끼우거나 빼면 키 · preloadAt 을 함께 고친다
-    25: { src: 'graph/04-media_ai_flow.html?v=20261126', preloadAt: 24, nextClose: true, softClose: true },   // 26쪽 매체별 AI 연구의 흐름(2분 48초, index 25 — 2026-11-28 18·19쪽 두 장을 끼워 23 → 25) — 한 장 전부터 받는다
-    45: { video: 'video/NO2.mp4', nextOpen: true, nextClose: true },   // 46쪽 NO₂ 애니메이션 전체화면(index 45 — 2026-11-29 40 ~ 42쪽 최신 동향 세 장을 끼워 42 → 45. 종전 기록: index 42 — 2026-11-28 18·19쪽 두 장을 끼워 39 → 41, 같은 날 장이 하나 더 늘어 41 → 42. 41 로 남아 42쪽 그래프 신경망 장에서 '다음'에 이 영상이 열렸다)
+    27: { src: 'graph/04-media_ai_flow.html?v=20261126', preloadAt: 26, nextClose: true, softClose: true },   // 28쪽 매체별 AI 연구의 흐름(2분 48초, index 27 — 2026-11-29 7 · 8쪽 자율형 에이전트 두 장을 끼워 25 → 27. 종전 기록:2026-11-28 18·19쪽 두 장을 끼워 23 → 25) — 한 장 전부터 받는다
+    47: { video: 'video/NO2.mp4', nextOpen: true, nextClose: true },   // 48쪽 NO₂ 애니메이션 전체화면(index 47 — 2026-11-29 7 · 8쪽 자율형 에이전트 두 장을 끼워 45 → 47. 종전 기록: index 45 —2026-11-29 40 ~ 42쪽 최신 동향 세 장을 끼워 42 → 45. 종전 기록: index 42 — 2026-11-28 18·19쪽 두 장을 끼워 39 → 41, 같은 날 장이 하나 더 늘어 41 → 42. 41 로 남아 42쪽 그래프 신경망 장에서 '다음'에 이 영상이 열렸다)
   };
   const CUES = Object.keys(FILMS).map(Number).sort((a, b) => a - b);
   let i = 0, filmOn = false, loadedSrc = '', preloadTimer = 0;
@@ -8581,7 +8711,7 @@
 <script src="graph/deck-motion.js?v=20261128"></script>
 <script src="graph/sdg_globe.js?v=20261129c"></script>
 <script src="graph/cover_beat.js?v=20261129b"></script>   <!-- 표지 배경음악의 베이스 타격 · 박자 시간표(scripts/build_cover_beat.py) — 소나무 숲이 음악에 맞춰 움직인다 -->
-<script src="graph/motion_cover.js?v=20261129f"></script>   <!-- 1쪽 표지 동적 효과 — 제목 해독 · 목차 칩 · 지구로 날아가는 빛점 -->
+<script src="graph/motion_cover.js?v=20261129h"></script>   <!-- 1쪽 표지 동적 효과 — 제목 해독 · 목차 칩 · 지구로 날아가는 빛점 -->
 <script src="graph/motion_aim.js?v=20261128"></script>   <!-- 3쪽 메시지 읽는 순서 강조(2026-11-28) -->
 <script src="graph/motion_aimflow.js?v=20261128"></script>   <!-- 4쪽 과학화 빛 연출(2026-11-28) -->
 <link href="ai-tutor/tutor.css?v=20261126" rel="stylesheet">

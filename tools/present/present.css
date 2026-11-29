@@ -1,0 +1,107 @@
+/* 발표 도구(present.js) — 판서 층은 #stage(1600×900) 안, 도구 막대 · 안내 · 검은/흰 화면은 화면 고정.
+   층 순서(무대 안) — 판서 46 · 영역 강조 47 · 레이저 · 선택 틀 48 · 입력 받개 49 · 덱 조작부(.nav) 50.
+   글꼴 — 나눔손글씨 펜(Nanum Pen Script, SIL OFL 1.1, fonts/OFL.txt). USB 로 옮겨도 열리도록 파일을 함께 둔다. */
+@font-face{font-family:'PT Pen';src:url(fonts/NanumPenScript-Regular.ttf) format('truetype');font-display:swap}
+
+.ptool-ink,.ptool-spot,.ptool-fx{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;overflow:visible}
+.ptool-ink{z-index:46}
+.ptool-ink .ptool-hl{stroke-opacity:.4;stroke-linecap:butt}
+.ptool-txt{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:46;pointer-events:none}
+.ptool-page{position:absolute;inset:0}
+#stage.ptool-hide .ptool-ink,#stage.ptool-hide .ptool-txt{visibility:hidden}
+.ptool-t{position:absolute;white-space:pre;font-family:'PT Pen','Nanum Pen Script',cursive;line-height:1.08;padding:0 .06em;
+  text-shadow:0 0 1px rgba(255,255,255,.35);pointer-events:none;outline:none}
+.ptool-t.edit{pointer-events:auto;min-width:.5em;min-height:1em;outline:2px dashed rgba(21,101,192,.7);outline-offset:6px;border-radius:4px;caret-color:currentColor}
+
+.ptool-spot{z-index:47;opacity:0;transition:opacity .3s ease}
+.ptool-spot.on{opacity:1}
+.ptool-dim{fill:rgba(6,10,16,.52)}
+.ptool-rims rect{fill:none;stroke:rgba(255,255,255,.7);stroke-width:2}
+
+.ptool-fx{z-index:48}
+.ptool-dot{fill:#ff2b2b;filter:drop-shadow(0 0 4px #ff4d4d) drop-shadow(0 0 12px rgba(255,40,40,.75))}
+.ptool-trail{stroke:rgba(255,50,50,.42)}
+.ptool-ring{fill:rgba(255,255,255,.18);stroke:#222;stroke-dasharray:4 3}
+.ptool-sel{fill:rgba(255,255,255,.08);stroke:#fff;stroke-dasharray:7 5;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+.ptool-sel.z{fill:rgba(21,101,192,.1);stroke:#1e88e5}
+
+.ptool-cap{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:49;display:none;touch-action:none;user-select:none}
+.ptool-cap.on{display:block}
+
+/* 도구 막대 — 왼쪽 가운데, 두 줄 격자 */
+.ptool-bar{position:fixed;left:10px;top:50%;z-index:80;transform:translate(calc(-100% - 20px),-50%);transition:transform .22s ease;
+  display:flex;flex-direction:column;gap:3px;padding:7px;border-radius:14px;background:rgba(18,22,28,.96);
+  box-shadow:0 8px 28px rgba(0,0,0,.38),0 0 0 1px rgba(255,255,255,.06) inset;color:#e6edf5;
+  font:600 12px/1.2 'Noto Sans KR',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.ptool-bar.show{transform:translate(0,-50%)}
+.ptool-grid{display:grid;grid-template-columns:repeat(2,38px);gap:3px}
+.ptool-bar button{width:38px;height:34px;border:0;border-radius:9px;background:transparent;color:inherit;display:grid;place-items:center;padding:0;cursor:pointer}
+.ptool-bar button:hover{background:rgba(255,255,255,.12)}
+.ptool-bar button.on{background:var(--accent,#1565c0);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset}
+.ptool-bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ptool-sep{height:1px;background:rgba(255,255,255,.13);margin:3px 2px}
+.ptool-sw{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:4px 6px;justify-items:center}
+.ptool-sw i{width:16px;height:16px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 1.5px rgba(255,255,255,.35) inset}
+.ptool-sw i.on{outline:2px solid #fff;outline-offset:2px}
+.ptool-sz{display:flex;justify-content:space-around;align-items:center;padding:2px 2px 0}
+.ptool-sz i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;cursor:pointer}
+.ptool-sz i b{display:block;border-radius:50%;background:#cfd8e3}
+.ptool-sz i.on{background:rgba(255,255,255,.16)} .ptool-sz i.on b{background:#fff}
+.ptool-time{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 0;border-radius:8px;cursor:pointer;
+  font-family:Inter,'Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+.ptool-time b{font-size:15px;color:#9fb0c3}
+.ptool-time.run b{color:#7ee2a8}
+.ptool-time span{font-size:11px;color:#8a97a6;font-weight:500}
+.ptool-time:hover{background:rgba(255,255,255,.08)}
+.ptool-bar .ptool-pin{width:auto;height:24px} .ptool-bar .ptool-pin svg{width:16px;height:16px}
+.ptool-bar.pin [data-act="pin"]{color:#7ec3ff}
+
+.ptool-handle{position:fixed;left:0;top:50%;width:5px;height:84px;margin-top:-42px;border-radius:0 5px 5px 0;background:rgba(30,136,229,.7);
+  z-index:79;opacity:0;transition:opacity .4s;pointer-events:none}
+body.ptool-moved .ptool-handle{opacity:.55}
+body.idle .ptool-handle{opacity:0}
+
+.ptool-toast{position:fixed;left:62px;top:18px;z-index:90;padding:6px 12px;border-radius:999px;background:rgba(18,22,28,.86);color:#fff;
+  font:600 14px/1.3 'Noto Sans KR',system-ui,sans-serif;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}
+.ptool-toast.on{opacity:1;transform:none}
+
+.ptool-help{position:fixed;inset:0;z-index:92;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+.ptool-help.on{display:flex}
+.ptool-help-box{max-width:760px;max-height:90vh;overflow:auto;padding:22px 28px;border-radius:16px;background:#11161d;color:#e6edf5;
+  font:500 14px/1.45 'Noto Sans KR',system-ui,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.ptool-help-box h3{margin:0 0 12px;font-size:18px}
+.ptool-help-box table{border-collapse:collapse;width:100%}
+.ptool-help-box th{text-align:left;white-space:nowrap;padding:4px 16px 4px 0;vertical-align:top;font-weight:600}
+.ptool-help-box td{padding:4px 0;color:#c4cfdb}
+.ptool-help-box kbd{display:inline-block;min-width:18px;padding:1px 6px;border-radius:5px;background:#26303c;border:1px solid #3a4655;font:600 12px/1.5 Inter,sans-serif;text-align:center}
+.ptool-help-box p{margin:12px 0 0;color:#8a97a6;font-size:12.5px}
+
+.ptool-blank{position:fixed;inset:0;z-index:95;display:none}
+.ptool-blank.b{display:block;background:#000;cursor:none}
+.ptool-blank.w{display:block;background:#fff;cursor:none}
+
+@media print{.ptool-bar,.ptool-handle,.ptool-toast,.ptool-help,.ptool-blank,.ptool-cap,.ptool-fx,.ptool-spot{display:none!important}}
+
+/* 상단 가로 배치(Shift+Q · 막대의 위치 단추) — 화면 위 끝 가운데에 얇고 긴 한 줄 띠로 펴진다 */
+.ptool-ends{display:flex;justify-content:space-between}
+body.ptool-top .ptool-bar{left:50%;top:6px;transform:translate(-50%,calc(-100% - 20px));flex-direction:row;align-items:center;
+  gap:2px;padding:3px 8px;border-radius:0 0 12px 12px;max-width:calc(100vw - 16px)}
+body.ptool-top .ptool-bar.show{transform:translate(-50%,-6px)}
+body.ptool-top .ptool-grid{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:30px;gap:1px}
+body.ptool-top .ptool-bar button{width:32px;height:30px;border-radius:7px}
+body.ptool-top .ptool-bar svg{width:19px;height:19px}
+body.ptool-top .ptool-sep{width:1px;height:22px;margin:0 5px}
+body.ptool-top .ptool-sw{grid-template-columns:repeat(6,1fr);gap:6px;padding:0 4px}
+body.ptool-top .ptool-sw i{width:14px;height:14px}
+body.ptool-top .ptool-sz{gap:2px;padding:0}
+body.ptool-top .ptool-time{flex-direction:row;align-items:baseline;gap:6px;padding:4px 6px}
+body.ptool-top .ptool-time b{font-size:14px}
+body.ptool-top .ptool-ends{gap:1px}
+body.ptool-top .ptool-bar .ptool-pin{width:28px;height:30px}
+body.ptool-top .ptool-handle{left:50%;top:0;width:120px;height:4px;margin:0 0 0 -60px;border-radius:0 0 4px 4px}
+body.ptool-top .ptool-toast{left:50%;top:48px;transform:translate(-50%,-6px)}
+body.ptool-top .ptool-toast.on{transform:translate(-50%,0)}
+
+/* 손글씨 텍스트 단추 — 글자 '가'(2026-11-29 사용자 지시) */
+.ptool-ga{font:700 19px/1 'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;letter-spacing:0;transform:translateY(-1px)}
+body.ptool-top .ptool-ga{font-size:17px}
