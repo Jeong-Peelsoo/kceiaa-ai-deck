@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LNOB 실현 — 관측 공백지 대기오염 데이터의 AI 생산</title>
+<!--
+  영상 5편 — LNOB(누구도 소외되지 않는다) 영상 (약 2분 16초, 여 · 남 교대 나레이션, 2026-11-30 사용자 지시).
+  1쪽 표지 오른쪽 아래 SDG 로고를 누르면 덱이 영상 층(iframe, FILMS[0])으로 열고 곧바로 재생한다(?autoplay=1).
+  원고 plan/lnob-film/narration.md · 근거 plan/lnob-film/sources.md · 나레이션 · 시각 audio/lnob/(scripts/lnob_film_tts.py).
+  전개는 한일기술사회 덱 3 · 6 – 11쪽 — 질병부담 지도 → 측정망 공백 → 가나 아크라 AI 추론 → 도시 · 국가 · 전지구 → 한반도 공백 → 1 km 시간별 추론 → LNOB.
+  자산 — lnob/ 의 그림 · 자료는 한일 덱 사본(gbd_texture.js · kr_grid_stations.js · 전세계측정망.jpg · LA_lur.jpg · 가나아크라시_대기질추론.jpg),
+    지구 텍스처 ../module/earth_day.js · 한반도 1 km 추론장 ../module/kr_field_preview.jpg(NO₂ 행, 6시간 간격 12장) · three.js vendor/three-r170.iife.js.
+
+  화면은 모두 '지금 시각 t' 의 함수다 — 어느 시각으로 옮겨도 같은 그림이 나온다(막대로 옮기기 · 점검용 ?t=초).
+  첫 장면은 표지 지구본과 같은 자리 · 크기(무대 1600 × 900 에서 중심 (1187, 390) · 반지름 276)에서 시작해 가운데로 커진다.
+  덱 계약(다른 영상과 같다) — 무장 전에는 소리 · 진행 없음. Enter · Space · ▶ = 재생/일시정지, Esc = 정지 + 부모에 닫기,
+    다음 키(PageDown · → · ↓) = 소리를 내리며 부모에 닫기(soft), 끝나면 스스로 닫기.
+    부모 → { film:'play' | 'stop' | 'fade' | 'wake' },  부모 ← { deck:'film-close', soft? }
+-->
+<style>
+  :root{
+    --bg:#050d16; --ink:#eef4f8; --mut:#a9b8c6; --dim:#7d8d9c; --line:rgba(255,255,255,.14);
+    --brand:#00A040; --brand2:#90C31F; --acc:#4fd0f0; --hot:#ff7a4d;
+    --f:'Inter','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;font-family:var(--f);color:var(--ink);-webkit-font-smoothing:antialiased;cursor:default}
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;
+    background:radial-gradient(ellipse 80% 70% at 55% 42%,#0d2234 0%,#071421 55%,var(--bg) 100%)}
+  #stars{position:absolute;inset:0;opacity:.7}
+  #gl{position:absolute;left:0;top:0;width:1600px;height:900px}
+  .lay{position:absolute;opacity:0;pointer-events:none}
+  .lay.lit{opacity:1}
+
+  /* 머리 — 장면 이름(개조식) · 출처 */
+  #topfade{position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(rgba(5,13,22,.72),rgba(5,13,22,0));pointer-events:none}
+  #tag{position:absolute;left:56px;top:38px;display:flex;align-items:center;gap:14px;font-size:30px;font-weight:800;letter-spacing:-.01em}
+  #tag i{display:block;width:6px;height:34px;border-radius:3px;background:linear-gradient(#90C31F,#00A040)}
+  #tag small{font-size:20px;font-weight:600;color:var(--mut);margin-left:6px}
+  #src{position:absolute;right:56px;top:46px;font-size:18px;color:var(--dim);text-align:right;max-width:760px}
+
+  /* 지구본 둘레 17색 띠 · 빛무리 · 이름표 */
+  #ring{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;overflow:visible}
+  #glow{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;
+    background:radial-gradient(circle,rgba(110,230,180,0) 48%,rgba(110,230,180,.22) 50%,rgba(110,230,180,.07) 58%,rgba(110,230,180,0) 70%)}
+  .glab{position:absolute;transform:translate(-50%,-50%);font-size:26px;font-weight:800;color:#fff;white-space:nowrap;opacity:0}
+  .glab::before{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;
+    border:3px solid rgba(255,110,80,.95);box-shadow:0 0 24px rgba(255,90,60,.6),inset 0 0 24px rgba(255,90,60,.35)}
+  .glab span{position:relative;display:inline-block;padding:6px 16px;border-radius:22px;background:rgba(163,27,50,.92)}
+  #gscale{position:absolute;left:1190px;top:706px;width:340px}
+  #gscale b{display:block;font-size:17px;font-weight:700;margin-bottom:6px}
+  #gscale .bar{height:14px;border-radius:7px;background:linear-gradient(90deg,#2C469E,#4378B7,#6BA9CD,#9BD6E5,#D6EFF4,#FDDB8C,#FAA968,#F4754E,#DB3C34,#A31B32)}
+  #gscale .ends{display:flex;justify-content:space-between;font-size:16px;color:var(--mut);margin-top:6px}
+
+  /* S1 측정망 지도 */
+  #st{left:180px;top:110px;width:1240px}
+  #st .card{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+  #st img{display:block;width:100%}
+  #st .hole{position:absolute;border-radius:50%;border:4px solid #ff7a4d;box-shadow:0 0 0 2000px rgba(5,13,22,0),0 0 30px rgba(255,122,77,.8);transform:translate(-50%,-50%)}
+  #st .chip{position:absolute;padding:10px 18px;border-radius:12px;background:#a31b32;color:#fff;font-size:24px;font-weight:800;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #st .chip small{display:block;font-size:17px;font-weight:600;opacity:.85;margin-top:2px}
+  #st .uncert{left:50%;top:auto;bottom:24px;transform:translateX(-50%);background:rgba(8,20,32,.92);border:1px solid rgba(255,255,255,.25)}
+
+  /* S2 아크라 */
+  #acc{left:70px;top:104px;width:1460px;height:500px;display:grid;grid-template-columns:560px 1fr 560px;align-items:center;gap:24px}
+  #acc figure{position:relative}
+  #acc figcaption{font-size:24px;font-weight:800;margin-bottom:10px}
+  #acc figcaption span{display:block;font-size:18px;font-weight:600;color:var(--mut);margin-top:3px}
+  #acc canvas{display:block;width:560px;height:400px;border-radius:12px;background:#0b1a28;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #acc .mid{text-align:center}
+  #acc .mid svg{width:100%;height:150px;overflow:visible}
+  #acc .mid b{display:block;font-size:24px;font-weight:800;margin-top:8px}
+  #acc .mid i{display:block;font-style:normal;font-size:18px;color:var(--mut);margin-top:4px}
+  #acc .r2{position:absolute;right:14px;bottom:14px;padding:6px 14px;border-radius:10px;background:rgba(5,13,22,.82);font-size:20px;font-weight:700}
+  #quote{left:0;right:0;top:628px;text-align:center}
+  #quote p{font-size:28px;font-weight:700;color:var(--mut)}
+  #quote b{display:inline-block;margin-top:8px;font-size:44px;font-weight:900;letter-spacing:-.02em;
+    background:linear-gradient(100deg,#7ef0b6,#4fd0f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  /* S3 규모 카드 */
+  .sc{position:absolute;left:1080px;width:440px;padding:16px 20px;border-radius:14px;background:rgba(8,22,34,.86);border:1px solid var(--line);
+    box-shadow:0 16px 40px rgba(0,0,0,.4)}
+  .sc .k{font-size:17px;font-weight:800;letter-spacing:.06em;color:var(--acc)}
+  .sc b{display:block;font-size:28px;font-weight:800;margin-top:2px}
+  .sc cite{display:block;font-style:normal;font-size:17px;color:var(--mut);margin-top:4px}
+  .sc.on2{border-color:rgba(79,208,240,.7);box-shadow:0 0 0 2px rgba(79,208,240,.35),0 16px 40px rgba(0,0,0,.4)}
+  #pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#ff7a4d;box-shadow:0 0 0 6px rgba(255,122,77,.3),0 0 30px #ff7a4d;opacity:0}
+  #cn{position:absolute;width:260px;height:200px;margin:-100px 0 0 -130px;border-radius:50%;opacity:0;
+    background:radial-gradient(ellipse,rgba(255,170,60,.55),rgba(255,120,60,.18) 55%,rgba(255,120,60,0) 72%)}
+
+  /* S4 · S5 한반도 */
+  #kr{left:0;top:0;width:1600px;height:900px}
+  #krcv{position:absolute;left:820px;top:96px;width:640px;height:680px}
+  #fld{position:absolute;left:840px;top:96px;width:600px;height:680px;opacity:0}
+  #fld canvas{width:100%;height:100%}
+  .kn{position:absolute;left:150px;width:600px}
+  .kn .l{font-size:22px;font-weight:700;color:var(--mut)}
+  .kn .v{font-size:66px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+  .kn .v small{font-size:28px;font-weight:700;margin-left:6px;color:var(--mut)}
+  #kn1{top:150px} #kn1 .v{color:#cfe7fb}
+  #kn2{top:290px} #kn2 .v{color:#9fb8cc}
+  #kn3{top:440px} #kn3 .v{font-size:150px;color:#ff8a5c} #kn3 .v small{font-size:60px;color:#ff8a5c}
+  #kbar{position:absolute;left:150px;top:660px;width:520px;height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
+  #kbar i{display:block;height:100%;width:0;background:#ff8a5c}
+  #ai{position:absolute;left:150px;top:170px;width:620px}
+  #ai .l{font-size:24px;font-weight:700;color:var(--acc)}
+  #ai .v{font-size:76px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
+  #ai .v em{font-style:normal;background:linear-gradient(100deg,#b9a3ff,#4fd0f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #ai .t{font-size:34px;font-weight:800;margin-top:26px;font-variant-numeric:tabular-nums}
+  #ai .n{font-size:19px;color:var(--mut);margin-top:6px;line-height:1.45}
+  #ai .all{display:inline-block;margin-top:28px;padding:10px 20px;border-radius:12px;background:rgba(79,208,240,.16);border:1px solid rgba(79,208,240,.6);font-size:26px;font-weight:800;opacity:0}
+  #cbar{position:absolute;left:150px;top:690px;width:420px}
+  #cbar .g{height:14px;border-radius:7px;background:linear-gradient(90deg,#f7fcfd,#e0ecf4,#bfd3e6,#9ebcda,#8c96c6,#8c6bb1,#88419d,#810f7c,#4d004b)}
+  #cbar .tk{position:relative;height:22px;font-size:15px;color:var(--mut)}
+  #cbar .tk span{position:absolute;top:4px;transform:translateX(-50%)}
+  #cbar b{display:block;font-size:17px;font-weight:700;margin-bottom:6px}
+
+  /* S6 LNOB */
+  #fin{left:0;top:0;width:1600px;height:900px}
+  #fin .veil{position:absolute;border-radius:50%;background:radial-gradient(circle closest-side,rgba(3,20,28,.86) 0%,rgba(4,26,34,.78) 56%,rgba(5,34,42,.52) 72%,rgba(6,40,46,0) 84%)}
+  #fin .txt{position:absolute;left:0;right:0;text-align:center}
+  #fin .big{display:flex;justify-content:center;gap:12px;font-family:'Inter',var(--f);font-weight:900;font-size:150px;line-height:1}
+  #fin .big span{display:inline-block;-webkit-background-clip:text;background-clip:text;color:transparent}
+  #fin .big span:nth-child(1){background-image:linear-gradient(160deg,#ff6b5e,#E5243B 55%,#FD6925)}
+  #fin .big span:nth-child(2){background-image:linear-gradient(160deg,#ffe066,#FCC30B 50%,#FD9D24)}
+  #fin .big span:nth-child(3){background-image:linear-gradient(160deg,#8fe36b,#56C02B 50%,#4C9F38)}
+  #fin .big span:nth-child(4){background-image:linear-gradient(160deg,#7fdcf5,#26BDE2 50%,#0A97D9)}
+  #fin .rule{width:520px;height:3px;margin:22px auto 18px;transform-origin:50% 50%;
+    background:linear-gradient(90deg,rgba(255,255,255,0),#E5243B 12%,#FCC30B 38%,#56C02B 62%,#26BDE2 88%,rgba(255,255,255,0))}
+  #fin .en{font-family:'Inter',var(--f);font-size:40px;font-weight:500;letter-spacing:.06em}
+  #fin .en b{font-weight:800}
+  #fin .en span:nth-child(1) b{color:#ff6b5e} #fin .en span:nth-child(2) b{color:#FCC30B} #fin .en span:nth-child(3) b{color:#7ad653} #fin .en span:nth-child(4) b{color:#4fd0f0}
+  #fin .en span{display:inline-block}
+  #fin .ko{margin-top:22px;font-size:54px;font-weight:800;letter-spacing:-.01em;filter:drop-shadow(0 0 14px rgba(120,230,190,.45))}
+  #fin .pre{position:absolute;left:0;right:0;text-align:center;font-size:40px;font-weight:800;letter-spacing:-.01em}
+  #fin .pre em{font-style:normal;color:#7ef0b6}
+
+  /* 아래 — 자막 · 막대 */
+  #cap{position:absolute;left:56px;right:56px;bottom:58px;min-height:64px;display:flex;align-items:center;gap:16px;padding:10px 18px;border-radius:14px;
+    background:linear-gradient(90deg,rgba(4,12,20,.78),rgba(4,12,20,.55));transition:opacity .4s}
+  #cap.off{opacity:0}
+  #cap .who{flex:none;width:42px;height:42px;border-radius:50%;color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;background:#3a4a58}
+  #cap .who.M{background:#27496d} #cap .who.F{background:#a23b6e}
+  #cap p{font-size:29px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+  #bar{position:absolute;left:56px;right:56px;bottom:16px;height:30px;display:flex;align-items:center;gap:14px;transition:opacity .5s}
+  #bar.idle{opacity:0}
+  #bar button{font:inherit;font-size:19px;font-weight:700;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:6px;height:30px;padding:0 14px;cursor:pointer}
+  #bar input{flex:1;accent-color:#4fd0f0}
+  #bar span{font-size:19px;color:var(--mut);font-variant-numeric:tabular-nums;min-width:112px;text-align:right}
+  #veil{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+  #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,13,22,.78);gap:18px;transition:opacity .5s}
+  #start.off{opacity:0;pointer-events:none}
+  #start b{font-size:52px;font-weight:800;letter-spacing:-.02em}
+  #start i{font-style:normal;font-size:24px;color:var(--mut)}
+  #start button{font:inherit;font-size:28px;font-weight:800;border:0;background:var(--brand);color:#fff;border-radius:40px;padding:14px 40px;cursor:pointer;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="stars" width="1600" height="900"></canvas>
+  <canvas id="gl"></canvas>
+  <div id="glow"></div>
+  <svg id="ring" viewBox="-100 -100 200 200"></svg>
+  <span class="glab" id="lab-as"><span>아시아</span></span>
+  <span class="glab" id="lab-af"><span>아프리카</span></span>
+  <div class="lay" id="gscale"><b>대기오염 기여 질병부담(DALY율, 2021)</b><div class="bar"></div><div class="ends"><span>낮음</span><span>높음</span></div></div>
+
+  <div class="lay" id="st"><div class="card"><img src="lnob/전세계측정망.jpg" alt="전 세계 대기질 측정망 분포와 대륙별 측정소 수">
+    <span class="hole" id="st-hole"></span>
+    <span class="chip" id="st-chip">아프리카 — 대륙 중 최소 측정소<small>주황 사각형 = 아프리카 최다 오염 40개 도시</small></span>
+    <span class="chip uncert" id="st-unc">측정 공백 지역 — 정책 · 환경보건의 불확실 영역</span></div></div>
+
+  <div class="lay" id="acc">
+    <figure><figcaption>학습 — 로스앤젤레스<span>연평균 NO₂ 200 m · LUR 정답</span></figcaption><canvas id="acc-la"></canvas></figure>
+    <div class="mid"><svg viewBox="0 0 300 150" id="acc-arrow"><defs><linearGradient id="ag" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="270" y2="0"><stop offset="0" stop-color="#4fd0f0"/><stop offset="1" stop-color="#7ef0b6"/></linearGradient></defs>
+      <path id="acc-path" d="M10 75 H270" stroke="url(#ag)" stroke-width="6" stroke-linecap="round" fill="none"/><path id="acc-head" d="M252 55 L284 75 L252 95" stroke="#7ef0b6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle id="acc-dot" cx="10" cy="75" r="9" fill="#fff"/></svg>
+      <b>비지도 전이학습</b><i>적대적 생성형 신경망<br>고해상도 위성영상</i></div>
+    <figure><figcaption>추론 — 가나 아크라<span>현지 정답 없이</span></figcaption><canvas id="acc-gh"></canvas><span class="r2" id="acc-r2">R² 0.54</span></figure>
+  </div>
+  <div class="lay" id="quote"><p>측정망 밖에 남겨진 사람들에게도 대기질 정보를</p><b>누구도 소외되지 않는다</b></div>
+
+  <div id="pin"></div><div id="cn"></div>
+  <div class="lay sc" id="sc1" style="top:150px"><span class="k">도시 규모</span><b>미국 프레즈노</b><cite>Du et al. (2026) GraPhy · 물리유도 그래프 신경망 · PM₂.₅</cite></div>
+  <div class="lay sc" id="sc2" style="top:300px"><span class="k">국가 규모</span><b>중국 동부 318개 도시</b><cite>Zhang et al. (2022) · 공개 지리공간자료 · 프리프린트</cite></div>
+  <div class="lay sc" id="sc3" style="top:450px"><span class="k">전지구 규모</span><b>전지구 · 대륙 · 국가</b><cite>Zhao et al. (2023) · SDG 11.6.2 · PM₂.₅ 노출</cite></div>
+
+  <div class="lay" id="kr">
+    <canvas id="krcv"></canvas>
+    <div id="fld"><canvas id="fldcv"></canvas></div>
+    <div class="kn" id="kn1"><div class="l">AirKorea 측정소</div><div class="v"><span id="kv1">0</span><small>곳</small></div></div>
+    <div class="kn" id="kn2"><div class="l">1 km 육지 격자</div><div class="v"><span id="kv2">0</span><small>칸</small></div></div>
+    <div class="kn" id="kn3"><div class="l">지상 관측이 닿는 격자</div><div class="v"><span id="kv3">0.6</span><small>%</small></div></div>
+    <div id="kbar"><i id="kbi"></i></div>
+    <div id="ai"><div class="l">AI 추론 — AMR-HGN</div><div class="v"><em>1 km × 매시간</em></div>
+      <div class="t" id="ftime">2023.03.11 00시</div><div class="n">NO₂ 추론 농도장 · 2023년 3월 11 – 13일 사례 · 6시간 간격 표시</div>
+      <div class="all" id="ai-all">측정소 없는 격자까지 — 107,158칸 전체</div></div>
+    <div id="cbar"><b>NO₂ (ppb)</b><div class="g"></div><div class="tk"><span style="left:0">0</span><span style="left:28.4%">5</span><span style="left:53.3%">20</span><span style="left:73%">40</span><span style="left:100%">80</span></div></div>
+  </div>
+
+  <div class="lay" id="fin">
+    <div class="veil" id="fin-veil"></div>
+    <div class="pre" id="fin-pre"></div>
+    <div class="txt" id="fin-txt"><div class="big"><span>L</span><span>N</span><span>O</span><span>B</span></div><div class="rule" id="fin-rule"></div>
+      <div class="en"><span><b>L</b>eave</span> <span><b>N</b>o</span> <span><b>O</b>ne</span> <span><b>B</b>ehind</span></div>
+      <div class="ko" id="fin-ko">누구도 소외되지 않는다</div></div>
+  </div>
+
+  <div id="topfade"></div>
+  <div id="tag"><i></i><span id="tag-t"></span></div>
+  <div id="src"></div>
+  <div id="cap"><span class="who" id="who"></span><p id="sub"></p></div>
+  <div id="bar"><button id="pp">▶ 재생</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="clock"></span></div>
+  <div id="veil"></div>
+  <div id="start"><b>LNOB 실현 — 관측 공백지 대기오염 데이터의 AI 생산</b><i>약 2분 16초 · 여 · 남 교대 나레이션</i><button id="go">▶ 재생 (Enter)</button></div>
+</div>
+
+<script src="audio/lnob/timeline.js"></script>
+<script src="lnob/kr_grid_stations.js"></script>
+<script>
+(() => {
+  'use strict';
+  const TL = window.LNOB_TIMELINE;
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const fit = () => { const s = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; };
+  addEventListener('resize', fit); fit();
+  const clamp = v => Math.max(0, Math.min(1, v)), lerp = (a, b, u) => a + (b - a) * u;
+  const ease = p => { p = clamp(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+  const eout = p => 1 - Math.pow(1 - clamp(p), 3);
+  const ramp = (t, a, d) => clamp((t - a) / d);          // a 에서 d 초 동안 0 → 1
+  const win = (t, a, b, f = .6) => Math.min(ramp(t, a, f), 1 - ramp(t, b - f, f));   // a ~ b 사이에서만 1(앞뒤 f 초 페이드)
+  const B = TL.beats, SC = Object.fromEntries(TL.scenes.map(s => [s.id, s]));
+  const b = k => { if (!(k in B)) throw new Error('beat 없음 ' + k); return B[k]; };
+  const SDG = ['#E5243B', '#DDA63A', '#4C9F38', '#C5192D', '#FF3A21', '#26BDE2', '#FCC30B', '#A21942', '#FD6925',
+    '#DD1367', '#FD9D24', '#BF8B2E', '#3F7E44', '#0A97D9', '#56C02B', '#00689D', '#19486A'];
+
+  /* 별 — 시드 고정 */
+  { const g = $('stars').getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 260; k++) { g.globalAlpha = .15 + r() * .55; g.fillStyle = '#fff'; g.beginPath(); g.arc(r() * 1600, r() * 900, r() * 1.3 + .2, 0, 7); g.fill(); } }
+  /* 17색 둘레 띠 — 칸 사이 틈 2.6° */
+  { const P = (r, a) => (r * Math.sin(a)).toFixed(2) + ' ' + (-r * Math.cos(a)).toFixed(2); let h = '';
+    SDG.forEach((c, k) => { const g = 1.3 * Math.PI / 180, a0 = 2 * Math.PI * k / 17 + g, a1 = 2 * Math.PI * (k + 1) / 17 - g, R = 100, r = 94;
+      h += `<path fill="${c}" d="M${P(R, a0)}A${R} ${R} 0 0 1 ${P(R, a1)}L${P(r, a1)}A${r} ${r} 0 0 0 ${P(r, a0)}Z"/>`; });
+    $('ring').innerHTML = h; }
+
+  /* ── 낭독 표기 → 화면 표기 ── */
+  const DISP = [['육백육십사 곳', '664곳'], ['삼백십팔 개', '318개'], ['일 킬로미터', '1 km'], ['십만 칠천여 칸', '10만 7천여 칸'], ['영 점 육 퍼센트', '0.6%']];
+  const disp = s => DISP.reduce((a, [k, v]) => a.split(k).join(v), s);
+
+  /* ── 장면 이름 · 출처 ── */
+  const SCN = {
+    S0: ['대기오염 질병부담의 지역 편중', 'GBD 2021 Risk Factors Collaborators, The Lancet 403, 2162–2203 (2024)'],
+    S1: ['측정망 공백의 역설', 'Yadav et al. (2024), Environmental Pollution 342, 122914'],
+    S2: ['관측 공백지 AI 추론 — 가나 아크라', 'Yadav et al. (2024), Environmental Pollution 342, 122914'],
+    S3: ['연구 규모의 확장 — 도시 · 국가 · 전지구', 'Du et al. (2026) · Zhang et al. (2022, 프리프린트) · Zhao et al. (2023)'],
+    S4: ['한반도 측정망 공백', '1 km 육지 격자 107,158 · AirKorea 측정소 664 (박사논문 전국 4도메인)'],
+    S5: ['1 km 시간별 AI 추론', 'AMR-HGN E2E 1 km 시간별 추론(2023-03-11 ~ 13 사례) · 발표용 시각 자산'],
+    S6: ['LNOB — 누구도 소외되지 않는다', '지속가능발전목표(SDGs) 대원칙 · TWI2050 디지털 전환의 적용 해석'],
+  };
+
+  /* ══ 지구본(three.js) — 한 격자에 구면 · 평면(질병부담 원 그림과 같은 정방형) 두 자리 · 텍스처 둘(지구 · 질병부담) ══
+     카메라 = 무대 화소 단위 정사영(가운데 원점, y 위). uC · uR = 구 중심 · 반지름(px), uFC · uW = 평면 지도 중심 · 폭(px). */
+  const IW = 2408, IH = 898, X0 = 19.5, SX = 6.59, Y0 = 49 + 83.3 * 5.92, SY = 5.92, LATMIN = -60.1;   // 질병부담 원 그림 실측(한일 덱 ⑧)
+  const gpx = lon => X0 + (lon + 180) * SX, gpy = lat => Y0 - lat * SY;
+  const D2R = Math.PI / 180;
+  let T = null, gl = null;
+  const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
+  const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  const glReady = Promise.all([loadScript('vendor/three-r170.iife.js'), loadScript('../module/earth_day.js'), loadScript('lnob/gbd_texture.js')])
+    .then(() => Promise.all([loadImg(EARTH_DAY.src), loadImg(window.GBD_TEX)])).then(([ie, ig]) => initGL(ie, ig))
+    .catch(e => console.error('지구본을 준비하지 못했다', e));
+  function initGL(ie, ig){
+    T = window.THREE;
+    let renderer; try { renderer = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true }); } catch (e) { return; }
+    renderer.setClearColor(0x000000, 0);
+    const mk = im => { const t = new T.Texture(im); t.needsUpdate = true; t.anisotropy = 8; t.minFilter = T.LinearMipmapLinearFilter; return t; };
+    const sdg = SDG.map(h => new T.Color().setRGB(...[1, 3, 5].map(k => parseInt(h.substr(k, 2), 16) / 255), T.NoColorSpace));
+    const NX = 256, NY = 128, pos = [], flat = [], uv = [], uvg = [], idx = [];
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const lon = -180 + 360 * i / NX, lat = -90 + 180 * j / NY, L = lon * D2R, F = lat * D2R;
+      pos.push(Math.cos(F) * Math.sin(L), Math.sin(F), Math.cos(F) * Math.cos(L));
+      flat.push((gpx(lon) - IW / 2) / IW, -(gpy(Math.max(lat, LATMIN)) - IH / 2) / IW, 0);
+      uv.push(i / NX, j / NY); uvg.push(gpx(lon) / IW, 1 - gpy(lat) / IH);
+    }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, c = a + NX + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('aFlat', new T.Float32BufferAttribute(flat, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('aUvG', new T.Float32BufferAttribute(uvg, 2)); geo.setIndex(idx);
+    const U = { uE: { value: mk(ie) }, uG: { value: mk(ig) }, uRot: { value: new T.Matrix4() }, uR: { value: 276 }, uC: { value: new T.Vector2() },
+      uW: { value: 1500 }, uFC: { value: new T.Vector2() }, uMix: { value: 0 }, uTex: { value: 0 }, uDots: { value: 0 }, uTime: { value: 0 },
+      uSdg: { value: sdg }, uGlow: { value: .3 }, uAlpha: { value: 1 }, uKr: { value: 0 } };
+    const mat = new T.ShaderMaterial({ uniforms: U, side: T.DoubleSide, transparent: true,
+      vertexShader: `uniform mat4 uRot; uniform float uR, uW, uMix; uniform vec2 uC, uFC; attribute vec3 aFlat; attribute vec2 aUvG; varying vec2 vUv, vUvG; varying vec3 vN;
+        void main(){ vec3 sp = (uRot * vec4(position, 1.)).xyz; vN = sp; vUv = uv; vUvG = aUvG;
+          vec3 p = mix(vec3(sp.xy * uR + uC, sp.z * uR), vec3(aFlat.xy * uW + uFC, 0.), uMix);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
+      fragmentShader: `uniform sampler2D uE, uG; uniform float uMix, uTex, uDots, uTime, uGlow, uAlpha, uKr; uniform vec3 uSdg[17]; varying vec2 vUv, vUvG; varying vec3 vN;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float sea(vec3 c){ return smoothstep(.02, .12, c.b - max(c.r, c.g)); }
+        void main(){
+          if (vUvG.y < 0. && uMix > .01) discard;
+          vec3 e = texture2D(uE, vUv).rgb;
+          float ocean = sea(e), lum = dot(e, vec3(.3, .59, .11));
+          vec3 land = mix(vec3(lum), e, 1.3); land.g *= 1.07; e = mix(land, e * vec3(.9, 1., 1.05), ocean);
+          // SDG 17색 빛점(장식 — 자료와 무관, 표지 지구본과 같은 규칙)
+          if (uDots > .001) {
+            vec2 ll = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.), id0 = floor((ll + vec2(180., 90.)) / 6.);
+            vec3 dc = vec3(0.); float da = 0.; vec3 hc = vec3(0.);
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+              vec2 id = id0 + vec2(float(dx), float(dy)); float r = h(id); if (r > .36) continue;
+              vec2 ctr = (id + .5 + (vec2(h(id + 17.3), h(id + 41.7)) - .5) * .6) * 6. - vec2(180., 90.); if (abs(ctr.y) > 72.) continue;
+              if (sea(texture2D(uE, vec2((ctr.x + 180.) / 360., (ctr.y + 90.) / 180.)).rgb) > .5) continue;
+              vec2 d = ll - ctr; d.x = mod(d.x + 180., 360.) - 180.; d.x *= cos(radians(ll.y)); float q = length(d);
+              int k = int(floor(h(id + 5.1) * 16.999)); float tw = .55 + .45 * sin(uTime * 2.4 + r * 60.);
+              float on = smoothstep(r * 2.6, r * 2.6 + .12, uDots);   // 빛점이 하나씩 켜진다
+              float core = smoothstep(1.15, .35, q) * on; if (core > da) { da = core; dc = uSdg[k]; }
+              hc += uSdg[k] * exp(-q * q / 4.5) * tw * on;
+            }
+            e = mix(e, dc * 1.15, da * .9) + hc * .3 * uDots;
+          }
+          // 한반도 파란 빛점
+          vec2 ko = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.) - vec2(127.4, 36.6); ko.x *= cos(radians(36.6));
+          float kd = length(ko); e = mix(e, vec3(.10, .48, 1.), (1. - smoothstep(.5, 1.2, kd)) * uKr); e += vec3(.10, .48, 1.) * exp(-kd * kd / 6.) * uKr * .8;
+          vec3 g = vUvG.y < 0. ? vec3(.86, .89, .92) : texture2D(uG, vUvG).rgb;
+          vec3 c = mix(e, g, uTex);
+          vec3 n = normalize(vN), Lt = normalize(vec3(-.45, .5, .78));
+          float sh = mix(.38 + .8 * max(dot(n, Lt), 0.), 1., uMix);
+          vec3 col = c * sh;
+          float fr = pow(1. - max(n.z, 0.), 3.2) * (1. - uMix);
+          col += vec3(.36, .9, .66) * fr * (.22 + .45 * uGlow) * (1. - uTex);
+          col += pow(max(dot(n, normalize(Lt + vec3(0., 0., 1.))), 0.), 46.) * ocean * .45 * (1. - uTex) * (1. - uMix);
+          gl_FragColor = vec4(col, uAlpha);
+        }` });
+    const scene = new T.Scene(); scene.add(new T.Mesh(geo, mat));
+    const cam = new T.OrthographicCamera(-800, 800, 450, -450, -1e5, 1e5);
+    const K = Math.min(2, (devicePixelRatio || 1) * Math.min(innerWidth / 1600, innerHeight / 900));
+    renderer.setPixelRatio(1); renderer.setSize(Math.round(1600 * Math.max(1, K)), Math.round(900 * Math.max(1, K)), false);
+    gl = { renderer, scene, cam, U };
+  }
+
+  /* 지구본 자세 — 시각 t 의 함수. [t, 요(°), 피치(°), 반지름, 중심 x, 중심 y] — 중심은 무대 가운데 원점(y 위).
+     경도 L 을 정면에 두려면 요 = -L, 위도 φ 를 가운데 두려면 피치 = φ(한일 덱 ⑧ 규약) */
+  const COVER = [-127, 22, 276, 1187 - 800, 450 - 390];      // 표지 지구본 자리
+  const K_AS = b('S0.F:질병부담은');
+  const POSE = [
+    [0, ...COVER], [.7, ...COVER],
+    [3.3, -82, 22, 380, 0, 20],                               // 가운데로 커지며 질병부담 지도로 바뀐다 — 아시아
+    [K_AS - 3.0, -60, 18, 380, 0, 20],
+    [K_AS - .6, -18, 6, 380, 0, 20],                           // 아프리카
+    [K_AS + 1.0, 0, 0, 380, 0, 20],                            // 펼치기 직전 정면
+    [SC.S3.start - .2, 0, 0, 380, 0, 20],
+    [SC.S3.start + .6, -100, 25, 330, -180, 20],                // 규모 장면 — 지구본으로
+    [b('S3.M:프레즈노의') - .6, -60, 25, 330, -180, 20],
+    [b('S3.M:프레즈노의') + .9, 119.8, 36.7, 1500, -180, 20],    // 프레즈노(36.7N, 119.8W)
+    [b('S3.M:중국 동부') + .1, 119.8, 36.7, 1500, -180, 20],
+    [b('S3.M:중국 동부') + 1.4, 243, 31, 760, -180, 20],          // 중국 동부(31N, 117E)
+    [b('S3.M:그리고 전지구') + .1, 243, 31, 760, -180, 20],
+    [b('S3.M:그리고 전지구') + 1.6, 260, 18, 300, -180, 20],      // 전지구
+    [SC.S4.start, 290, 18, 300, -180, 20],
+    [SC.S4.start + 1.6, 232.5, 36, 2200, 340, 0],               // 한반도(127.5E)로 들어간다
+    [SC.S6.start - .1, 232.5, 36, 2200, 340, 0],
+    [SC.S6.start + 1.4, 232.5 + 90, 24, 235, 0, 20],             // 맺음 — 가운데 지구본
+    [TL.duration, 232.5 + 90 + 4 * 15, 24, 235, 0, 20],
+  ];
+  function pose(t){
+    for (let i = 1; i < POSE.length; i++) if (t < POSE[i][0]) { const a = POSE[i - 1], c = POSE[i], last = i === POSE.length - 1;
+      const e = last ? (t - a[0]) / (c[0] - a[0]) : ease((t - a[0]) / (c[0] - a[0]));
+      const lr = Math.log(a[3]) + (Math.log(c[3]) - Math.log(a[3])) * e;   // 반지름은 로그로 — 확대가 고르게 느껴진다
+      return [lerp(a[1], c[1], e), lerp(a[2], c[2], e), Math.exp(lr), lerp(a[4], c[4], e), lerp(a[5], c[5], e)]; }
+    const z = POSE[POSE.length - 1]; return z.slice(1);
+  }
+  const FLAT0 = K_AS - .2, FLAT1 = K_AS + 1.4;    // 펼침 — '질병부담은' 무렵 시작해 '아시아와 아프리카' 때 지도가 된다
+  const FC = [0, 30], FW = 1480;                  // 평면 지도 중심 · 폭
+  function project(lon, lat, P, mix){
+    const [yaw, pit, R, cx, cy] = P, L = lon * D2R, F = lat * D2R, x = Math.cos(F) * Math.sin(L), y = Math.sin(F), z = Math.cos(F) * Math.cos(L);
+    const cY = Math.cos(yaw * D2R), sY = Math.sin(yaw * D2R), x1 = x * cY + z * sY, z1 = -x * sY + z * cY;
+    const cP = Math.cos(pit * D2R), sP = Math.sin(pit * D2R), y2 = y * cP - z1 * sP, z2 = y * sP + z1 * cP;
+    const sx = x1 * R + cx, sy = y2 * R + cy, fx = (gpx(lon) - IW / 2) / IW * FW + FC[0], fy = -(gpy(lat) - IH / 2) / IW * FW + FC[1];
+    return { x: 800 + lerp(sx, fx, mix), y: 450 - lerp(sy, fy, mix), front: z2 > .2 || mix > .5 };
+  }
+
+  /* ══ S2 아크라 — 원 그림에서 지도 영역만 잘라 그린다(한일 덱 ⑩ 비율). 아크라 = 흐린 회색판 위에 16 × 11 칸이 잡음 → 그림으로 ══ */
+  const ACC = { la: ['lnob/LA_lur.jpg', [.0916, .059, .489, .875]], gh: ['lnob/가나아크라시_대기질추론.jpg', [.0700, .011, .9016, .908]] }, AC = 16, AR = 11;
+  let seed = 2024; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const RANK = (() => { const o = [...Array(AC * AR).keys()]; for (let k = o.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; } const r = []; o.forEach((t, k) => r[t] = k); return r; })();
+  const acc = {};
+  Promise.all(Object.entries(ACC).map(([k, [u, R]]) => loadImg(u).then(im => {
+    const c = $(k === 'la' ? 'acc-la' : 'acc-gh'), W = c.width = 1120, H = c.height = 860;
+    const mk = f => { const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d'); g.filter = f || 'none';
+      g.drawImage(im, R[0] * im.naturalWidth, R[1] * im.naturalHeight, (R[2] - R[0]) * im.naturalWidth, (R[3] - R[1]) * im.naturalHeight, 0, 0, W, H); return o; };
+    acc[k] = { c, g: c.getContext('2d'), W, H, col: mk(), gray: k === 'gh' ? mk('grayscale(1) blur(6px) brightness(.8) contrast(.75)') : null };
+    if (k === 'gh') { const n = document.createElement('canvas'); n.width = AC * 8; n.height = AR * 8; const g = n.getContext('2d'), d = g.createImageData(n.width, n.height);
+      let s2 = 99; for (let q = 0; q < d.data.length; q += 4) { s2 = (s2 * 16807) % 2147483647; const v = 60 + (s2 / 2147483647) * 160; d.data[q] = d.data[q + 1] = d.data[q + 2] = v; d.data[q + 3] = 255; }
+      g.putImageData(d, 0, 0); acc.noise = n; }
+  }))).catch(e => console.error('아크라 그림을 읽지 못했다', e));
+  function drawAcc(t){
+    const la = acc.la, gh = acc.gh; if (!la || !gh) return;
+    const t1 = b('S2.M:로스앤젤레스와'), t2 = b('S2.M:가나 아크라의');
+    { const { g, W, H, col } = la; g.clearRect(0, 0, W, H); g.drawImage(col, 0, 0); const p = ramp(t, t1, 1.6);
+      if (p > 0 && p < 1) { const x = p * W, gr = g.createLinearGradient(x - W * .18, 0, x, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.45)');
+        g.fillStyle = gr; g.fillRect(x - W * .18, 0, W * .18, H); g.fillStyle = '#4fd0f0'; g.fillRect(x - 3, 0, 6, H); } }
+    { const { g, W, H, col, gray } = gh, tw = W / AC, th = H / AR, nw = acc.noise.width / AC, nh = acc.noise.height / AR;
+      g.clearRect(0, 0, W, H); g.drawImage(gray, 0, 0); g.imageSmoothingEnabled = false;
+      for (let k = 0; k < AC * AR; k++) { const ti = t2 + RANK[k] / (AC * AR) * 2.6, p = (t - ti) / .5; if (p <= 0) continue;
+        const cx = k % AC, cy = Math.floor(k / AC), x = cx * tw, y = cy * th;
+        g.globalAlpha = Math.min(1, p); g.drawImage(col, x, y, tw + 1, th + 1, x, y, tw + 1, th + 1);
+        if (p < 1) { g.globalAlpha = (1 - p) * .85; g.drawImage(acc.noise, (cx * nw + Math.floor(t * 25) % 3) % acc.noise.width, cy * nh, nw, nh, x, y, tw + 1, th + 1); } }
+      g.globalAlpha = 1; g.imageSmoothingEnabled = true; }
+  }
+
+  /* ══ S4 한반도 격자 · 측정소(한일 덱 ⑪ 자료) ══ */
+  const KR = (() => {
+    const D = window.KR_GRID; if (!D) return null;
+    const cv = $('krcv'), W = 640, H = 680, R = 2; cv.width = W * R; cv.height = H * R;
+    const ctx = cv.getContext('2d'), JEJU_Y = D.y1 - 200, raw = atob(D.bits), main = [], jeju = [];
+    for (let r = 0; r < D.h; r++) for (let c = 0; c < D.w; c++) { const k = r * D.w + c; if ((raw.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1) (r >= JEJU_Y ? jeju : main).push(c, r); }
+    const bbox = a => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 0; k < a.length; k += 2) { x0 = Math.min(x0, a[k]); x1 = Math.max(x1, a[k] + 1); y0 = Math.min(y0, a[k + 1]); y1 = Math.max(y1, a[k + 1] + 1); } return { x0, x1, y0, y1 }; };
+    const BM = bbox(main), BJ = bbox(jeju);
+    const s = Math.min((H - 40) / (BM.y1 - BM.y0), (W - 40) / (BM.x1 - BM.x0)), mo = { x: (W - (BM.x1 - BM.x0) * s) / 2, y: (H - (BM.y1 - BM.y0) * s) / 2 };
+    const jo = { x: mo.x + (BM.x1 - BM.x0) * s - (BJ.x1 - BJ.x0) * s - 4, y: mo.y + (BM.y1 - BM.y0) * s - (BJ.y1 - BJ.y0) * s - 4 };
+    const P = (x, y) => y >= JEJU_Y ? [jo.x + (x - BJ.x0) * s, jo.y + (y - BJ.y0) * s] : [mo.x + (x - BM.x0) * s, mo.y + (y - BM.y0) * s];
+    const paint = rgba => { const o = document.createElement('canvas'); o.width = W * R; o.height = H * R; const g = o.getContext('2d'); g.setTransform(R, 0, 0, R, 0, 0);
+      for (const [a, Bx, oo] of [[main, BM, mo], [jeju, BJ, jo]]) { const w = Bx.x1 - Bx.x0, h = Bx.y1 - Bx.y0, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const q = c.getContext('2d'), im = q.createImageData(w, h);
+        for (let k = 0; k < a.length; k += 2) { const i = ((a[k + 1] - Bx.y0) * w + (a[k] - Bx.x0)) * 4; im.data.set(rgba, i); }
+        q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(c, oo.x, oo.y, w * s, h * s); } return o; };
+    const faint = paint([120, 140, 160, 70]), base = paint([160, 184, 204, 150]);
+    const land = (c, r) => { if (c < 0 || r < 0 || c >= D.w || r >= D.h) return 0; const k = r * D.w + c; return (raw.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1; };
+    const STK = [], STA = []; for (let k = 0; k < D.sta.length; k += 2) { STK.push([D.sta[k] / 10, D.sta[k + 1] / 10]); STA.push(P(D.sta[k] / 10, D.sta[k + 1] / 10)); }
+    let sd = 20261005; const rr = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const ORD = STA.map((_, k) => k); for (let k = ORD.length - 1; k > 0; k--) { const j = Math.floor(rr() * (k + 1)); [ORD[k], ORD[j]] = [ORD[j], ORD[k]]; }
+    /* 1 km 격자 보이기(2026-11-30 사용자 지시 '1 km 격자를 시각화해야 느낌이 온다') — 전국 지도에서는 한 칸이 약 1 화소라 땅덩이로만 보인다.
+       '일 킬로미터 격자로' 에서 강원 산간(평창읍 측정소 중심, 한일 덱 ⑪ 확대 창과 같은 자리)으로 들어가 한 칸 약 14 px 로 칸을 하나씩 그리고,
+       그 자리에서 격자가 둥글게 퍼지며 켜진 뒤 전국으로 물러나며 107,158 칸까지 센다. 화면 안 칸 수 · 측정소 수는 자료에서 그 자리에서 센다. */
+    const F = { c: 330.7 - D.x0, r: D.y1 - 585.4 }, fb = P(F.c, F.r), C0 = { x: W / 2, y: H / 2 + 20 }, Z = 14 / s;
+    const DIST = (() => { const a = []; for (const L of [main, jeju]) for (let k = 0; k < L.length; k += 2) a.push(Math.hypot(L[k] + .5 - F.c, L[k + 1] + .5 - F.r)); return Float32Array.from(a).sort(); })();
+    const below = v => { let lo = 0, hi = DIST.length; while (lo < hi) { const m = (lo + hi) >> 1; if (DIST[m] < v) lo = m + 1; else hi = m; } return lo; };
+    return { D, draw(t){
+      const tS = b('S4.F:육백육십사 곳'), tG = b('S4.M:일 킬로미터 격자로'), tE = b('S4.M:한반도의 대부분이');
+      // 확대(1.3초) → 머묾 → 물러남(1.6초). 켜짐 반지름(km) — 확대 화면 안을 2.4초에 채우고, 물러나며 전국으로
+      const e = ease(ramp(t, tG, 1.3)) * (1 - ease(ramp(t, tG + 3.8, 1.6)));
+      const z = Math.exp(Math.log(Z) * e), ox = lerp(fb[0], C0.x, e), oy = lerp(fb[1], C0.y, e), T2 = (x, y) => [ox + (x - fb[0]) * z, oy + (y - fb[1]) * z];
+      const rad = t < tG + 3.6 ? 34 * eout(ramp(t, tG + 1.0, 2.4)) : 34 + 500 * ease(ramp(t, tG + 3.6, 1.9));
+      const cell = s * z, ca = clamp((cell - 3) / 4);
+      ctx.setTransform(R, 0, 0, R, 0, 0); ctx.clearRect(0, 0, W, H);
+      if (ca < 1) { ctx.save(); ctx.globalAlpha = 1 - ca; ctx.setTransform(R * z, 0, 0, R * z, R * (ox - fb[0] * z), R * (oy - fb[1] * z));
+        ctx.drawImage(faint, 0, 0, W, H);
+        if (rad > 0) { ctx.beginPath(); ctx.arc(fb[0], fb[1], rad * s, 0, 7); ctx.clip(); ctx.drawImage(base, 0, 0, W, H); }
+        ctx.restore();
+        if (rad > 34 && rad < 530) { const [x, y] = T2(fb[0], fb[1]); ctx.globalAlpha = (1 - ca) * .8; ctx.strokeStyle = 'rgba(190,228,252,.9)'; ctx.lineWidth = 2;
+          ctx.shadowColor = 'rgba(140,200,245,.9)'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(x, y, rad * s * z, 0, 7); ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1; } }
+      let nCell = 0, nSta = 0, rng = null;
+      if (ca > 0) {   // 칸을 하나씩 — 화면에 드는 칸만(본토)
+        const c0 = Math.floor((fb[0] + (0 - ox) / z - mo.x) / s + BM.x0) - 1, c1 = Math.ceil((fb[0] + (W - ox) / z - mo.x) / s + BM.x0) + 1;
+        const r0 = Math.floor((fb[1] + (0 - oy) / z - mo.y) / s + BM.y0) - 1, r1 = Math.min(JEJU_Y - 1, Math.ceil((fb[1] + (H - oy) / z - mo.y) / s + BM.y0) + 1);
+        rng = { c0, c1, r0, r1 }; const gap = Math.max(1, cell * .14);
+        ctx.globalAlpha = ca;
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { if (!land(c, r)) continue;
+          const [x, y] = T2(...P(c, r)); if (x > -cell && x < W && y > -cell && y < H) nCell++;
+          const d = Math.hypot(c + .5 - F.c, r + .5 - F.r), on = d < rad, front = on && d > rad - 2.2;
+          ctx.fillStyle = on ? (front ? 'rgba(235,246,255,.95)' : 'rgba(165,196,222,.78)') : 'rgba(110,130,150,.28)';
+          ctx.fillRect(x + gap / 2, y + gap / 2, cell - gap, cell - gap); }
+        ctx.globalAlpha = 1;
+      }
+      const q = ramp(t, tS, 1.6), lit = Math.min(STA.length, Math.floor(q * STA.length) + (q > 0 ? 1 : 0)), em = ramp(t, tE, .8);
+      for (let n = 0; n < lit; n++) { const k = ORD[n], [x, y] = T2(...STA[k]), ti = tS + n / STA.length * 1.6, d = Math.max(0, t - ti), a = Math.min(1, d / .2);
+        if (ca > 0 && rng) { const c = Math.floor(STK[k][0]), r = Math.floor(STK[k][1]);   // 측정소가 든 칸을 흰 칸으로
+          if (r < JEJU_Y && c >= rng.c0 && c <= rng.c1 && r >= rng.r0 && r <= rng.r1) { const [cx, cy] = T2(...P(c, r));
+            if (cx > -cell && cx < W && cy > -cell && cy < H) nSta++;
+            ctx.globalAlpha = ca * a; ctx.fillStyle = '#fff'; ctx.shadowColor = '#bfe6ff'; ctx.shadowBlur = 16; ctx.fillRect(cx, cy, cell, cell); ctx.shadowBlur = 0;
+            const ph = (t * .8) % 1; ctx.globalAlpha = ca * (1 - ph) * .8; ctx.strokeStyle = '#a9d6f7'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx + cell / 2, cy + cell / 2, cell * (.8 + ph * 2.2), 0, 7); ctx.stroke(); } }
+        ctx.globalAlpha = a * (1 - ca); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.5 + em * .5, 0, 7); ctx.fill();
+        if (d < .75 && ca < 1) { ctx.globalAlpha = (1 - d / .75) * .8 * (1 - ca); ctx.strokeStyle = '#a9d6f7'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 2 + d / .75 * 9, 0, 7); ctx.stroke(); } }
+      ctx.globalAlpha = 1;
+      if (ca > .4) {   // 확대 화면 이름표 — 화면 안 칸 수 · 측정소 수(자료에서 센 값) · 한 칸 = 1 km × 1 km
+        ctx.globalAlpha = clamp((ca - .4) / .4); ctx.fillStyle = 'rgba(5,13,22,.84)'; ctx.fillRect(12, 12, 400, 96);
+        ctx.fillStyle = '#fff'; ctx.font = '800 21px Inter, "Noto Sans KR", sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+        ctx.fillText('평창 · 강원 산간 확대', 26, 22);
+        ctx.font = '600 17px Inter, "Noto Sans KR", sans-serif'; ctx.fillStyle = 'rgba(230,240,248,.9)';
+        ctx.fillText(`이 화면 — 1 km 격자 ${nCell.toLocaleString('en-US')}칸 · 측정소 ${nSta}곳`, 26, 52);
+        ctx.fillStyle = 'rgba(165,196,222,.9)'; ctx.fillRect(26, 80, 16, 16); ctx.fillStyle = 'rgba(230,240,248,.9)'; ctx.fillText('한 칸 = 1 km × 1 km', 50, 79);
+        ctx.globalAlpha = 1; }
+      $('kv1').textContent = lit.toLocaleString('en-US');
+      const nOn = below(rad); $('kv2').textContent = (nOn >= DIST.length ? D.n_grid : Math.round(nOn / DIST.length * D.n_grid)).toLocaleString('en-US');
+    } };
+  })();
+
+  /* ══ S5 한반도 1 km 추론장 — 미리보기 판(12 시각 × 3 물질, 한 장 411 × 536)의 NO₂ 행. 무효 셀(흰색)은 투명하게 ══ */
+  const FLD = { frames: [] };
+  loadImg('../module/kr_field_preview.jpg').then(im => {
+    for (let i = 0; i < 12; i++) { const c = document.createElement('canvas'); c.width = 411; c.height = 536; const g = c.getContext('2d');
+      g.drawImage(im, i * 411, 536, 411, 536, 0, 0, 411, 536); const d = g.getImageData(0, 0, 411, 536), a = d.data;
+      for (let k = 0; k < a.length; k += 4) if (a[k] >= 250 && a[k + 1] >= 250 && a[k + 2] >= 250) a[k + 3] = 0;
+      g.putImageData(d, 0, 0); FLD.frames.push(c); }
+  }).catch(e => console.error('추론장 그림을 읽지 못했다', e));
+  const fcv = $('fldcv'); fcv.width = 1200; fcv.height = 1360; const fg = fcv.getContext('2d');
+  function drawFld(t){
+    if (FLD.frames.length < 12) return;
+    const k = Math.floor(Math.max(0, t - SC.S5.start) * 2.2) % 12, s = Math.min(1200 / 411, 1360 / 536), w = 411 * s, h = 536 * s;
+    fg.clearRect(0, 0, 1200, 1360); fg.imageSmoothingEnabled = true; fg.drawImage(FLD.frames[k], (1200 - w) / 2, (1360 - h) / 2, w, h);
+    const d = new Date(Date.UTC(2023, 2, 11, 0) + k * 6 * 3600e3);   // KST 표기(t0 = 2023-03-11 00 KST, 6시간 간격)
+    $('ftime').textContent = `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}시`;
+  }
+
+  /* ══ 한 시각의 화면 ══ */
+  const lay = (id, a) => { const e = $(id); e.style.opacity = a.toFixed(3); e.classList.toggle('lit', a > .01); return e; };
+  function render(t){
+    const scene = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+    $('tag-t').textContent = SCN[scene.id][0]; $('src').textContent = SCN[scene.id][1];
+    $('tag').style.opacity = $('src').style.opacity = t < 1.2 ? ramp(t, .4, .8) : 1;
+
+    // 지구본
+    const P = pose(t), mix = ease(ramp(t, FLAT0, FLAT1 - FLAT0)) * (t < SC.S3.start - .2 ? 1 : 1 - ease(ramp(t, SC.S3.start - .2, .9)));
+    const texMix = t < SC.S3.start ? ease(ramp(t, 1.0, 2.0)) : 1 - ease(ramp(t, SC.S3.start - .2, .8));
+    let galpha = 1;
+    if (t >= SC.S1.start - .2 && t < SC.S3.start - .2) galpha = 1 - .75 * ease(ramp(t, SC.S1.start - .2, 1)) ;   // 측정망 · 아크라 동안 지도를 어둡게 깐다
+    if (t >= SC.S2.start && t < SC.S3.start) galpha = .25 * (1 - ease(ramp(t, SC.S2.start, .8))) + .0;
+    if (t >= SC.S3.start - .2 && t < SC.S3.start + .6) galpha = ease(ramp(t, SC.S3.start - .2, .8));
+    if (t >= SC.S4.start + 1.0 && t < SC.S6.start) galpha = 1 - ease(ramp(t, SC.S4.start + 1.0, .9));
+    if (t >= SC.S6.start) galpha = ease(ramp(t, SC.S6.start, 1.0));
+    if (gl) {
+      const U = gl.U, [yaw, pit, R, cx, cy] = P;
+      U.uRot.value.copy(new T.Matrix4().makeRotationX(pit * D2R).multiply(new T.Matrix4().makeRotationY(yaw * D2R)));
+      U.uR.value = R; U.uC.value.set(cx, cy); U.uW.value = FW; U.uFC.value.set(FC[0], FC[1]); U.uMix.value = mix; U.uTex.value = texMix;
+      U.uTime.value = t; U.uAlpha.value = galpha;
+      U.uDots.value = t < 1.5 ? 1 - ramp(t, .6, .9) : (t >= SC.S3.start ? clamp(ramp(t, b('S3.M:그리고 전지구'), 2.5) * (t < SC.S4.start ? 1 : 1 - ramp(t, SC.S4.start, .6)) + ramp(t, b('S6.M:데이터가 없는 곳에'), 3)) : 0);
+      U.uKr.value = t < 1.5 ? 1 - ramp(t, .6, .9) : (t >= SC.S4.start ? ramp(t, SC.S4.start + .4, .6) : 0);
+      U.uGlow.value = .32 + .5 * win(t, SC.S6.start, TL.duration, 1);
+      gl.renderer.render(gl.scene, gl.cam);
+    }
+    // 빛무리 · 둘레 띠 — 처음(표지 자리)과 맺음에서
+    { const [, , R, cx, cy] = P, ra = Math.max(1 - ramp(t, .5, .9), t >= SC.S6.start ? ease(ramp(t, SC.S6.start + 1, 1.2)) : 0) * (mix < .05 ? 1 : 0);
+      const X = 800 + cx, Y = 450 - cy, sc = R * 1.13 / 100;
+      Object.assign($('ring').style, { left: X + 'px', top: Y + 'px', opacity: ra, transform: `scale(${sc}) rotate(${t * 12}deg)` });
+      const ga = galpha * (1 - mix) * (texMix < .5 ? 1 : .5);
+      Object.assign($('glow').style, { left: X + 'px', top: Y + 'px', opacity: ga, transform: `scale(${R * 1.32 / 100})` }); }
+
+    // S0 이름표 · 범례
+    [['lab-as', 80, 24, K_AS - 5.2, SC.S1.start], ['lab-af', 18, 7, K_AS - 2.0, SC.S1.start]].forEach(([id, lon, lat, a, z]) => {
+      const p = project(lon, lat, P, mix), e = $(id), on = win(t, a, z, .5) * (p.front ? 1 : 0) * (t < FLAT0 || t > b('S0.F:아시아와 아프리카') ? 1 : .0);
+      e.style.left = p.x + 'px'; e.style.top = p.y + 'px'; e.style.opacity = on; e.style.transform = `translate(-50%,-50%) scale(${.8 + .2 * eout(ramp(t, a, .5))})`; });
+    lay('gscale', win(t, 2.2, SC.S1.start + .4, .6));
+
+    // S1 측정망
+    { const a = win(t, SC.S1.start, SC.S2.start, .7); lay('st', a); $('st').style.transform = `translateY(${(1 - eout(ramp(t, SC.S1.start, .8))) * 30}px)`;
+      const tp = b('S1.M:아프리카에는'), h = $('st-hole'), k = eout(ramp(t, tp, .7));
+      Object.assign(h.style, { left: '53.6%', top: '57%', width: 30 * k + '%', height: 30 * k * 1882 / 981 + '%', opacity: k });
+      const c = $('st-chip'); Object.assign(c.style, { left: '66%', top: '20%', opacity: ramp(t, tp + .5, .5) });
+      $('st-unc').style.opacity = ramp(t, TL.items.find(i => i.id === 'S1.F').start, .6); }
+
+    // S2 아크라
+    { const a = win(t, SC.S2.start, SC.S3.start, .7); lay('acc', a); if (a > 0) drawAcc(t);
+      const p = ease(ramp(t, b('S2.M:로스앤젤레스와') + 1.4, 2.4)); $('acc-dot').setAttribute('cx', 10 + 260 * p);
+      $('acc-r2').style.opacity = ramp(t, b('S2.M:가나 아크라의') + 3.2, .6);
+      const s2f = TL.items.find(i => i.id === 'S2.F').start; lay('quote', win(t, s2f, SC.S3.start, .7));
+      const qb = $('quote').querySelector('b'); qb.style.opacity = ramp(t, b('S2.F:누구도 소외되지'), .6); qb.style.transform = `scale(${.9 + .1 * eout(ramp(t, b('S2.F:누구도 소외되지'), .6))})`; }
+
+    // S3 규모
+    { const t1 = b('S3.M:프레즈노의'), t2 = b('S3.M:중국 동부'), t3 = b('S3.M:그리고 전지구'), z = SC.S4.start;
+      [['sc1', t1], ['sc2', t2], ['sc3', t3]].forEach(([id, a], k) => { const e = lay(id, win(t, a + .3, z, .5)); e.style.transform = `translateX(${(1 - eout(ramp(t, a + .3, .6))) * 40}px)`;
+        const nx = [t2, t3, z][k]; e.classList.toggle('on2', t >= a + .3 && t < nx + .3); });
+      const pf = project(-119.8, 36.7, P, 0), pc = project(117, 31, P, 0);
+      Object.assign($('pin').style, { left: pf.x + 'px', top: pf.y + 'px', opacity: win(t, t1 + .9, t2 + .2, .3) });
+      Object.assign($('cn').style, { left: pc.x + 'px', top: pc.y + 'px', opacity: win(t, t2 + 1.3, t3 + .4, .4) }); }
+
+    // S4 · S5 한반도
+    { const a = win(t, SC.S4.start + 1.2, SC.S6.start, .8); lay('kr', a);
+      if (a > 0 && KR) KR.draw(t);
+      const s5 = ramp(t, SC.S5.start - .3, 1.0);
+      $('krcv').style.opacity = 1 - s5; $('fld').style.opacity = s5; if (s5 > 0) drawFld(t);
+      $('kn1').style.opacity = ramp(t, b('S4.F:육백육십사 곳'), .5) * (1 - s5);
+      $('kn2').style.opacity = ramp(t, b('S4.M:일 킬로미터 격자로'), .5) * (1 - s5);
+      const k3 = ramp(t, b('S4.M:영 점 육 퍼센트'), .5); $('kn3').style.opacity = k3 * (1 - s5); $('kbar').style.opacity = k3 * (1 - s5);
+      $('kbi').style.width = (0.6 * eout(ramp(t, b('S4.M:영 점 육 퍼센트') + .3, .8))) + '%';
+      $('kv3').textContent = '0.6';
+      $('ai').style.opacity = s5; $('cbar').style.opacity = s5;
+      $('ai-all').style.opacity = ramp(t, b('S5.F:측정소가 없는 곳에도'), .6); }
+
+    // S6 LNOB
+    { const a = t >= SC.S6.start ? ramp(t, SC.S6.start + .6, .8) : 0; lay('fin', a);
+      const [, , R, cx, cy] = P, X = 800 + cx, Y = 450 - cy, f0 = TL.items.find(i => i.id === 'S6.F').start;
+      Object.assign($('fin-veil').style, { left: X - R * 1.25 + 'px', top: Y - R * 1.25 + 'px', width: R * 2.5 + 'px', height: R * 2.5 + 'px', opacity: ramp(t, f0 - .3, 1) });
+      const pre = $('fin-pre'); const m0 = TL.items.find(i => i.id === 'S6.M').start, m1 = b('S6.M:데이터가 없는 곳에');
+      pre.style.top = '96px';pre.innerHTML = '기술의 혜택이 <em>모두에게</em>' + (t >= m1 ? ' — 데이터가 없는 곳에 <em>데이터를</em>' : '');
+      pre.style.opacity = ramp(t, m0, .6);
+      const tx = $('fin-txt'); tx.style.top = (Y - 165) + 'px';
+      tx.querySelectorAll('.big span').forEach((e, k) => { const p = ramp(t, f0 + .1 + k * .12, .7), q = eout(p);
+        e.style.opacity = p; e.style.transform = `scale(${2.4 - 1.4 * q})`; e.style.filter = `blur(${(1 - q) * 14}px) drop-shadow(0 0 10px rgba(255,255,255,.3))`; });
+      $('fin-rule').style.transform = `scaleX(${ease(ramp(t, f0 + .7, .6))})`;
+      tx.querySelectorAll('.en > span').forEach((e, k) => { const p = ramp(t, f0 + .9 + k * .08, .5); e.style.opacity = p; e.style.transform = `translateY(${(1 - eout(p)) * 14}px)`; });
+      const ko = $('fin-ko'), pk = ramp(t, b('S6.F:누구도 소외되지') - .4, 1); ko.style.opacity = pk; ko.style.letterSpacing = (.32 - .33 * eout(pk)) + 'em'; }
+
+    // 자막
+    const sen = TL.sentences.find(s => t >= s.start - .15 && t < s.end + .1);
+    $('sub').textContent = sen ? disp(sen.text) : '';
+    $('cap').classList.toggle('off', !sen);
+    const who = $('who'); who.className = 'who' + (sen ? ' ' + sen.spk : ''); who.textContent = sen ? (sen.spk === 'M' ? '남' : '여') : '';
+    $('seek').value = Math.round(t / TL.duration * 1000);
+    const mm = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+    $('clock').textContent = `${mm(t)} / ${mm(TL.duration)}`;
+    const END = TL.duration - 1.2; $('veil').style.opacity = t > END ? Math.min(1, (t - END) / 1.2) : 0;
+  }
+
+  /* ── 재생 — 시각은 소리(audio.currentTime)가 정한다. 점검용 ?t=초 는 소리 없이 그 시각의 그림만 ── */
+  const inDeck = window.parent !== window;
+  const q = new URLSearchParams(location.search);
+  const audio = new Audio(TL.audio); audio.preload = 'auto';
+  const bgm = new Audio('audio/배경음악/희망과고무감.mp4'); bgm.loop = true; bgm.preload = 'auto';
+  const BGM_VOL = q.get('bgm') === '0' ? 0 : .16;
+  let armed = false, fadeAt = 0, endSent = false, idleT = 0;
+  const tellClose = soft => { if (inDeck) { try { parent.postMessage({ deck: 'film-close', ...(soft ? { soft: true } : {}) }, '*'); } catch (e) {} } };
+  function play(){
+    audio.volume = 1;
+    const p = audio.play();
+    const ok = () => { armed = true; $('start').classList.add('off'); if (BGM_VOL) { bgm.volume = BGM_VOL; bgm.play().catch(() => {}); } $('pp').textContent = '❚❚ 일시정지'; wake(); };
+    if (p && p.then) p.then(ok).catch(() => { $('start').classList.remove('off'); }); else ok();   // 자동 재생이 막히면 시작 화면에서 기다린다
+  }
+  function pause(){ audio.pause(); bgm.pause(); $('pp').textContent = '▶ 재생'; }
+  function toggle(){ if (audio.paused) play(); else pause(); }
+  function stopAll(){ armed = false; fadeAt = 0; endSent = false; pause(); try { audio.currentTime = 0; bgm.currentTime = 0; } catch (e) {} audio.volume = 1; $('start').classList.remove('off'); render(0); }
+  function fadeOut(){ if (!fadeAt) fadeAt = performance.now(); }
+  function wake(){ $('bar').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (!audio.paused) $('bar').classList.add('idle'); }, 2500); }
+  function tick(now){
+    if (fadeAt) { const k = Math.max(0, 1 - (now - fadeAt) / 800); audio.volume = k; bgm.volume = BGM_VOL * k; if (k === 0) { pause(); fadeAt = 0; } }
+    else if (armed && !audio.paused && BGM_VOL) { const left = TL.duration - audio.currentTime; bgm.volume = BGM_VOL * Math.max(0, Math.min(1, left / 3)); }
+    render(armed ? audio.currentTime : 0);
+    if (armed && (audio.ended || audio.currentTime >= TL.duration - .05) && !endSent) { endSent = true; pause(); tellClose(false); if (!inDeck) $('pp').textContent = '▶ 재생'; }
+    requestAnimationFrame(tick);
+  }
+  $('go').addEventListener('click', play); $('pp').addEventListener('click', toggle);
+  $('seek').addEventListener('input', () => { const t = $('seek').value / 1000 * TL.duration; audio.currentTime = t; endSent = false; if (!armed) { armed = true; $('start').classList.add('off'); } render(t); });
+  addEventListener('mousemove', wake);
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); stopAll(); tellClose(false); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    else if (['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key) && inDeck) { e.preventDefault(); fadeOut(); tellClose(true); }
+  }, true);
+  addEventListener('message', e => { const d = e.data; if (!d || typeof d !== 'object') return;
+    if (d.film === 'stop') stopAll(); else if (d.film === 'play') toggle(); else if (d.film === 'fade') fadeOut(); else if (d.film === 'wake') wake(); });
+
+  if (q.has('t')) { $('start').style.transition = 'none'; $('start').classList.add('off'); const t = Number(q.get('t')); render(t);
+    const again = () => { if (gl && acc.gh && FLD.frames.length === 12) { render(t); document.body.dataset.shot = 'ready'; } else setTimeout(again, 100); }; glReady.then(again); }
+  else { if (q.get('autoplay') === '1') { $('start').classList.add('off'); play(); } requestAnimationFrame(tick); }
+  window.__film = { render, get t() { return audio.currentTime; }, TL, ready: () => !!gl && !!acc.gh && FLD.frames.length === 12 };   // 점검 스크립트용
+})();
+</script>
+</body>
+</html>
