@@ -514,13 +514,17 @@
 
     let top0 = false; try { top0 = localStorage.getItem('ptoolDock') === 'top'; } catch (e) {}
     dock(top0, true);
-    // 막대 — 화면 왼쪽 끝(상단 배치면 위 끝)에 포인터를 대면 나오고, 벗어나면 들어간다(Q 로 고정)
+    // 막대 — 손잡이(화면 왼쪽 끝 가운데, 상단 배치면 위 끝 가운데) 둘레에 포인터를 잠시 대면 나오고, 벗어나면 들어간다(Q 로 고정)
     const handle = document.createElement('div'); handle.className = 'ptool-handle'; document.body.appendChild(handle);
-    let hideTm = 0;
+    // 여는 구역(2026-11-30 사용자 지시 — 근처만 스쳐도 열려 불편) — 끝 전체가 아니라 손잡이(.ptool-handle) 둘레만, 거기 0.2초 머물러야 연다
+    let hideTm = 0, openTm = 0;
     addEventListener('mousemove', e => {
       document.body.classList.add('ptool-moved');
-      const edge = document.body.classList.contains('ptool-top') ? e.clientY < 16 : e.clientX < 22;
-      if (edge && !drag) { clearTimeout(hideTm); bar.classList.add('show'); }
+      const r = handle.getBoundingClientRect(), top = document.body.classList.contains('ptool-top');
+      const edge = top ? e.clientY < 8 && e.clientX > r.left - 30 && e.clientX < r.right + 30
+                       : e.clientX < 8 && e.clientY > r.top - 30 && e.clientY < r.bottom + 30;
+      if (edge && !drag && !bar.classList.contains('show')) { if (!openTm) openTm = setTimeout(() => { openTm = 0; clearTimeout(hideTm); bar.classList.add('show'); }, 200); }
+      else if (!edge) { clearTimeout(openTm); openTm = 0; }
     }, { passive: true });
     bar.addEventListener('mouseenter', () => clearTimeout(hideTm));
     bar.addEventListener('mouseleave', () => { if (!bar.classList.contains('pin')) hideTm = setTimeout(() => bar.classList.remove('show'), Math.max(700, holdUntil - Date.now())); });
@@ -528,7 +532,7 @@
     toastEl = document.createElement('div'); toastEl.className = 'ptool-toast'; document.body.appendChild(toastEl);
     helpEl = document.createElement('div'); helpEl.className = 'ptool-help';
     helpEl.innerHTML = `<div class="ptool-help-box"><h3>발표 도구 단축키</h3><table>${HELP.map(([k, v]) => `<tr><th>${k.split(' · ').map(x => `<kbd>${x}</kbd>`).join(' ')}</th><td>${v}</td></tr>`).join('')}</table>
-      <p>화면 왼쪽 끝에 포인터를 대면 도구 막대 표시 · 판서는 장별 보관, 새로 고침 시 삭제</p></div>`;
+      <p>화면 왼쪽 끝 가운데 파란 손잡이에 포인터를 잠시 대면 도구 막대 표시 · 판서는 장별 보관, 새로 고침 시 삭제</p></div>`;
     helpEl.addEventListener('click', () => toggleHelp(false));
     document.body.appendChild(helpEl);
     blankEl = document.createElement('div'); blankEl.className = 'ptool-blank'; blankEl.dataset.m = '';

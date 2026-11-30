@@ -1,7 +1,7 @@
 /* 자동 설명(2026-11-29 사용자 지시) — 그 장의 나레이션을 틀고, 문구가 들리는 시각에 레이저 · 형광펜 · 동그라미 · 영역 강조 · 확대를 실행한다.
    자료 — narr_data.js(window.AUTO_NARR, scripts/auto_narration_tts.py 산출). 원고 · 연출 줄은 plan/auto-narration/narration.md.
    화면 효과는 발표 도구(tools/present/present.js)의 presentTools.auto 가 그린다 — 자동 판서는 장별 판서와 따로 보관되고 끝나면 걷힌다.
-   배경음악 — 모든 장의 배경음악 플레이어(아래 '배경음악' 절, M 키). 조작 — 화면 왼쪽 아래 '자동 설명' 단추 · N(재생 · 일시정지) · Shift+N(다음 장까지 연속 재생) · Esc(중지). 손으로 장을 넘기면 멈춘다.
+   배경음악 — 모든 장의 배경음악 플레이어(아래 '배경음악' 절, M 키). 조작 — 화면 왼쪽 아래 '자동 설명' 단추 · N(재생 · 일시정지) · Shift+N(다음 장까지 연속 재생) · Esc(중지) · 진행 막대(누르거나 끌어 위치 옮기기). 손으로 장을 넘기면 멈춘다.
    ⚠ present.js 보다 먼저 <head> 에서 부른다 — 재생 중 Esc 를 발표 도구 · 표지 음악보다 먼저 받아야 한다. */
 (function () {
   'use strict';
@@ -73,7 +73,7 @@
     if (A && !paused) {
       const t = A.currentTime;
       while (cur && ci < cur.cues.length && cur.cues[ci].t <= t) act(cur.cues[ci++]);
-      if (btn) { btn.style.setProperty('--p', Math.min(1, t / (cur.dur || A.duration || 1)).toFixed(4)); clock2(t, cur.dur); }
+      if (btn && !drag) { btn.style.setProperty('--p', Math.min(1, t / (cur.dur || A.duration || 1)).toFixed(4)); clock2(t, cur.dur); }
     }
     laserStep();
     if (A || mv) loop();
@@ -112,6 +112,31 @@
     cur = null; chain = false; paused = false;
     if (!quiet) { if (bgmMode === 'narr') bgmStop(); sync(); }
   }
+  /* ── 탐색(2026-11-30 사용자 지시) — 진행 막대를 누르거나 끌어 그 시각으로 옮긴다.
+     옮긴 시각까지의 연출 중 남아 있어야 할 상태(마지막 강조 · 확대)만 다시 세우고, 레이저 · 형광펜 · 동그라미처럼 지나가는 연출은 건너뛴다.
+     재생 전 · 끝난 뒤에 누르면 그 시각부터 재생한다. */
+  let drag = null;
+  function seek(t) {
+    if (!cur || !A) { if (!play()) return; }
+    const d = cur.dur || A.duration || 0; t = Math.max(0, Math.min(d - .05, t));
+    clearTimeout(endTm);
+    const pt = P(); if (pt) pt.reset(); laserOff();
+    let sp = null, zm = null; ci = 0;
+    while (ci < cur.cues.length && cur.cues[ci].t <= t) { const c = cur.cues[ci++];
+      if (/^(spot|spotu|unspot|clear)$/.test(c.act)) sp = c.act === 'clear' ? null : c;
+      if (/^(zoom|unzoom|clear)$/.test(c.act)) zm = c.act === 'zoom' ? c : null; }
+    if (sp && sp.act !== 'unspot') act(sp);
+    if (zm) act(zm);
+    const go = () => { A.currentTime = t; };
+    if (A.readyState >= 1) go(); else A.addEventListener('loadedmetadata', go, { once: true });
+    if (btn) { btn.style.setProperty('--p', (d ? t / d : 0).toFixed(4)); clock2(t, d); }
+    loop();
+  }
+  function bar(e) {
+    const r = btn.querySelector('.pn-bar').getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const d = (cur && cur.dur) || (data()[keyAt(idx())] || {}).dur || 0;
+    btn.style.setProperty('--p', f.toFixed(4)); clock2(f * d, d); return f * d;
+  }
   function togglePause() {
     if (!A) return;
     if (paused) { pausedSum += performance.now() - pauseAt; paused = false; A.play(); if (bgA && bgmMode === 'narr' && !ducked) bgA.play().catch(() => {}); }
@@ -120,7 +145,7 @@
   }
 
   /* ── 배경음악(2026-11-29 사용자 지시) — 모든 장에서 쓰는 배경음악 플레이어. 화면 왼쪽 아래 '▶ ♪ 곡 이름' 줄 · M 키.
-     - ▶ · ❚❚(또는 M) — 재생 · 멈춤. 곡 이름을 누르거나 포인터를 올리면 목록이 위로 펼쳐지고, 고르면 그 곡을 바로 튼다('없음' = 멈춤).
+     - ▶ · ❚❚(또는 M) — 재생 · 멈춤. 곡 이름을 누르면 목록이 위로 펼쳐지고, 고르면 그 곡을 바로 튼다('없음' = 멈춤).
        장을 넘겨도 끊기지 않는다(loop). 고른 곡은 localStorage 'autoNarrBgm' 에 남는다 — 재생 여부는 남기지 않는다(브라우저가 첫 조작 전 소리를 막는다).
      - 자동 설명 — 사람이 틀어 둔 곡이 없고 곡이 골라져 있으면 나레이션 동안만 그 곡을 깔고, 끝나면 줄인다(연속 재생 중에는 끊지 않는다).
      - 양보 — 덱의 다른 소리(표지 음악 · 내레이션 장 · 감사 장 · 30쪽 자동 재생 · 영상)가 울리는 동안은 줄여 멈췄다가, 그 소리가 그치면 이어 튼다.
@@ -189,8 +214,8 @@
     menu.addEventListener('mousedown', e => e.preventDefault());
     menu.querySelector('.pb-play').addEventListener('click', bgmToggle);
     menu.querySelector('.pb-btn').addEventListener('click', () => menu.classList.toggle('open'));
-    menu.querySelector('.pb-sel').addEventListener('mouseleave', () => menu.classList.remove('open'));
-    menu.querySelector('.pb-play').addEventListener('mouseenter', () => menu.classList.remove('open'));
+    // 목록은 곡 이름을 누를 때만 펼친다(2026-11-30 사용자 지시 — 포인터만 대도 펼쳐져 불편). 다시 누르거나 · 곡을 고르거나 · 바깥을 누르거나 · 구역을 벗어나면 접는다
+    document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) menu.classList.remove('open'); }, true);
     menu.querySelector('ul').addEventListener('click', e => { const li = e.target.closest('[data-f]'); if (li) { bgmPick(li.dataset.f); menu.classList.remove('open'); } });
     document.body.appendChild(menu);
     hud = document.createElement('div'); hud.className = 'pvol'; document.body.appendChild(hud);
@@ -225,10 +250,16 @@
   }
   function build() {
     btn = document.createElement('div'); btn.className = 'pnarr'; btn.hidden = true;
-    btn.innerHTML = '<button type="button" class="pn-go"><span class="pn-i"></span><span class="pn-m">자동 설명</span><span class="pn-t">0:00 / 0:00</span></button><button type="button" class="pn-x" aria-label="자동 설명 중지" title="중지 (Esc)" hidden><b></b></button><u></u>';
+    btn.innerHTML = '<button type="button" class="pn-go"><span class="pn-i"></span><span class="pn-m">자동 설명</span><span class="pn-t">0:00 / 0:00</span></button><span class="pn-bar" title="눌러서 · 끌어서 위치 옮기기"><i></i><s></s></span><button type="button" class="pn-x" aria-label="자동 설명 중지" title="중지 (Esc)" hidden><b></b></button>';
     btn.addEventListener('mousedown', e => e.preventDefault());   // 포커스를 쥐지 않게 — 키가 덱으로 남는다
     btn.querySelector('.pn-go').addEventListener('click', e => { if (A) togglePause(); else play(e.shiftKey); });
     btn.querySelector('.pn-x').addEventListener('click', () => stop());
+    const pb = btn.querySelector('.pn-bar');
+    pb.addEventListener('pointerdown', e => { e.preventDefault(); pb.setPointerCapture(e.pointerId); drag = bar(e); btn.classList.add('drag'); });
+    pb.addEventListener('pointermove', e => { if (drag != null) drag = bar(e); });
+    const up = e => { if (drag == null) return; const t = bar(e); drag = null; btn.classList.remove('drag'); seek(t); };
+    pb.addEventListener('pointerup', up);
+    pb.addEventListener('pointercancel', () => { drag = null; btn.classList.remove('drag'); sync(); });
     document.body.appendChild(btn); buildMenu(); sync();
     /* 근처에서만 보이기(2026-11-29 사용자 지시) — 평소에는 감추고, 포인터가 두 단추를 둘러싼 구역(여백 70px) 안에 들어오면 나타낸다.
        목록을 펼쳐 둔 동안은 그 목록까지 구역에 든다. 키보드 조작으로는 나타나지 않는다. */
@@ -252,5 +283,5 @@
     if (e.key === 'Escape' && (A || cur)) { e.preventDefault(); e.stopImmediatePropagation(); stop(); }
   }, true);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', build) : build();
-  window.autoNarrate = { play, stop, pause: togglePause, bgm: () => ({ name: bgmName, mode: bgmMode, ducked, on: !!bgA && !bgA.paused, vol: bgA ? +bgA.volume.toFixed(2) : 0 }), bgmToggle, bgmPick, state: () => ({ key: cur && cur.key, playing: !!A && !paused, paused, t: A ? A.currentTime : 0, ci }) };
+  window.autoNarrate = { play, stop, pause: togglePause, seek, bgm: () => ({ name: bgmName, mode: bgmMode, ducked, on: !!bgA && !bgA.paused, vol: bgA ? +bgA.volume.toFixed(2) : 0 }), bgmToggle, bgmPick, state: () => ({ key: cur && cur.key, playing: !!A && !paused, paused, t: A ? A.currentTime : 0, ci }) };
 })();
