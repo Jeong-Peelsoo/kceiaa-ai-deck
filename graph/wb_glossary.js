@@ -50,7 +50,7 @@
     @media print{abbr.wb-g{border-bottom:0}.wb-tip{display:none}}`;
   document.head.appendChild(css);
 
-  const SKIP = 'script,style,svg,canvas,button,h2,.head,.foot,abbr,iframe,video,.wb-tip,.cm-map th';
+  const SKIP = 'script,style,svg,canvas,button,h2,.head,.foot,abbr,iframe,video,.wb-tip,.cm-map th,.avz';   // .avz — 10쪽 비교 확대판(2026-12-01)
   function mark(sec) {
     const used = new Set();
     const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, {

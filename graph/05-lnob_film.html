@@ -608,6 +608,8 @@
   const inDeck = window.parent !== window;
   const q = new URLSearchParams(location.search);
   const audio = new Audio(TL.audio); audio.preload = 'auto';
+  const RATE = Math.min(2, Math.max(.5, +(q.get('rate') || 1) || 1));   // ?rate= 재생 배속(2026-12-01 사용자 지시 — 덱 표지에서는 1.1). 그림은 소리 시각을 따르므로 함께 빨라진다. 음높이는 유지
+  audio.preservesPitch = true; audio.defaultPlaybackRate = audio.playbackRate = RATE;
   const bgm = new Audio('audio/배경음악/희망과고무감.mp4'); bgm.loop = true; bgm.preload = 'auto';
   const BGM_VOL = q.get('bgm') === '0' ? 0 : .16;
   let armed = false, fadeAt = 0, endSent = false, idleT = 0;

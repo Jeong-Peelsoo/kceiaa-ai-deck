@@ -148,7 +148,8 @@
      - ▶ · ❚❚(또는 M) — 재생 · 멈춤. 곡 이름을 누르면 목록이 위로 펼쳐지고, 고르면 그 곡을 바로 튼다('없음' = 멈춤).
        장을 넘겨도 끊기지 않는다(loop). 고른 곡은 localStorage 'autoNarrBgm' 에 남는다 — 재생 여부는 남기지 않는다(브라우저가 첫 조작 전 소리를 막는다).
      - 자동 설명 — 사람이 틀어 둔 곡이 없고 곡이 골라져 있으면 나레이션 동안만 그 곡을 깔고, 끝나면 줄인다(연속 재생 중에는 끊지 않는다).
-     - 양보 — 덱의 다른 소리(표지 음악 · 내레이션 장 · 감사 장 · 30쪽 자동 재생 · 영상)가 울리는 동안은 줄여 멈췄다가, 그 소리가 그치면 이어 튼다.
+     - 양보 — 덱의 다른 배경음악(graph/audio/배경음악/ 파일 — 표지 · 10쪽 시연 · 내레이션 장 · 맺음 장의 음악)이나 소리 있는 영상 창(LNOB · 흐름 영상)이 울리는 동안만
+       줄여 멈췄다가, 그치면 이어 튼다. 나레이션 · 음성(배경음악 폴더 밖 소리)과 소리 없는 NO₂ 전체 화면 영상에는 양보하지 않는다 — 함께 울린다(2026-12-01 사용자 지시).
        덱의 미디어 요소는 HTMLMediaElement.play 를 감싸 모은다(이 파일이 <head> 에서 먼저 읽히므로 덱의 Audio 를 다 본다). 음소거 · 볼륨 0 은 소리로 치지 않는다.
      - 볼륨은 덱 공용 배경음 볼륨 window.deckBgm(↑ · ↓, 기본 25). 목록은 bgm_list.js(window.AUTO_BGM). */
   const BGM_DIR = 'graph/audio/배경음악/', BGM_KEY = 'autoNarrBgm';
@@ -160,7 +161,9 @@
   const media = new Set();
   { const p0 = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { media.add(this); return p0.apply(this, arguments); }; }
-  const othersLoud = () => { for (const m of media) { if (m === bgA || m === A || m._pnOld) continue; if (!m.paused && !m.ended && !m.muted && m.volume > .02) return true; } return false; };
+  const isMusic = m => { try { return decodeURIComponent(m.currentSrc || m.src || '').includes('/배경음악/'); } catch (e) { return false; } };   // 배경음악 폴더의 소리만 '다른 배경음악'
+  const othersLoud = () => { for (const m of media) { if (m === bgA || m === A || m._pnOld || !isMusic(m)) continue; if (!m.paused && !m.ended && !m.muted && m.volume > .02) return true; } return false; };
+  const filmLoud = () => { const D = window.DECK, bv = document.getElementById('bigvid'); return !!(D && D.filmOn && D.filmOn()) && !(bv && bv.classList.contains('on')); };   // 영상 창 — 소리 없는 NO₂ 전체 화면(#bigvid)은 빼고
   function ramp(a, to, ms, done) {
     cancelAnimationFrame(a._f); a._r = true; const v0 = a.volume, t0 = performance.now();
     const f = now => { const u = Math.min(1, (now - t0) / ms); a.volume = Math.max(0, Math.min(1, v0 + (to - v0) * u));
@@ -190,7 +193,7 @@
   // 양보 — 다른 소리 · 영상이 울리면 줄여 멈추고, 그치면 이어 튼다
   setInterval(() => {
     if (!bgA) { ducked = false; return; }
-    const quiet = othersLoud() || !!(window.DECK && window.DECK.filmOn && window.DECK.filmOn());
+    const quiet = othersLoud() || filmLoud();
     if (quiet && !ducked) { ducked = true; const a = bgA; ramp(a, 0, 700, () => { if (ducked && bgA === a) a.pause(); }); syncMenu(); }
     else if (!quiet && ducked && !(bgmMode === 'narr' && paused)) { ducked = false; const a = bgA; a.play().then(() => { if (bgA === a && !ducked) ramp(a, bgmVol(), 1200); }).catch(() => {}); syncMenu(); }
   }, 350);
