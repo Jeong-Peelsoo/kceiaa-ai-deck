@@ -6550,7 +6550,7 @@
      ⚠ 장을 끼우거나 빼면 키 · preloadAt 을 함께 고친다(종전 키 이동 이력은 git log 에 있다). */
   /* 아래 주석의 쪽 번호는 이 축약본(33쪽) 기준이다 */
   const FILMS = {   // 2026-11-28 KCEIAA 판 — 0-base 장 번호. 장을 끼우거나 빼면 키 · preloadAt 을 함께 고친다
-    0: { src: 'graph/05-lnob_film.html?autoplay=1&rate=1.1&v=20261201', preloadAt: 1e9, nextClose: true, softClose: true },   // 1.1배속(2026-12-01 사용자 지시)
+    0: { src: 'graph/05-lnob_film.html?autoplay=1&rate=1.1&v=20261203', preloadAt: 1e9, nextClose: true, softClose: true },   // 1.1배속(2026-12-01 사용자 지시)
     45: { src: 'graph/04-media_ai_flow.html?v=20261126', preloadAt: 44, nextClose: true, softClose: true },   // 매체별 AI 연구의 흐름(2026-12-01 1장 AI 자동화 20장 — 26 → 45)
     57: { video: 'video/NO2.mp4', nextOpen: true, nextClose: true },   // NO₂ 애니메이션 전체화면(38 → 57)
   };
@@ -8800,7 +8800,7 @@
   // 첫 조작 — 자동 재생이 막혔을 때. 키로 장을 넘기는 중이면 넘긴 뒤의 장을 보고 정한다
   const kick = e => { if (e.key === 'Escape') return; setTimeout(() => { if (onCover() && bg.paused && !hushed && !(window.DECK && window.DECK.filmOn())) start(); }, 0); };
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, kick, { capture: true }));
-  const boot = () => { if (onCover()) start(); };
+  const boot = () => { if (onCover() && !window.DECK.filmOn()) start(); };   // 다 읽기 전에 SDG 로고를 눌러 영상이 떠 있으면 틀지 않는다(2026-12-02) — 닫히면 deck:film 이 튼다
   // 덱 스크립트(window.DECK)는 이 스크립트보다 앞에서 준비된다 — 무거운 자산의 load 를 기다리지 않고 바로 시작한다
   let tries = 0; const wait = () => window.DECK ? boot() : (++tries < 100 && setTimeout(wait, 100)); setTimeout(wait, 200);
 })();

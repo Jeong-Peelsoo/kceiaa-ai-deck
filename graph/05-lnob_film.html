@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LNOB 실현 — 관측 공백지 대기오염 데이터의 AI 생산</title>
 <!--
-  영상 5편 — LNOB(누구도 소외되지 않는다) 영상 (약 2분 16초, 여 · 남 교대 나레이션, 2026-11-30 사용자 지시).
+  영상 5편 — LNOB(누구도 소외되지 않는다) 영상 (약 1분 46초, 여 · 남 교대 나레이션, 2026-11-30 사용자 지시 · 2026-12-03 분량 축소와 S5 지형 장면 다시 제작).
   1쪽 표지 오른쪽 아래 SDG 로고를 누르면 덱이 영상 층(iframe, FILMS[0])으로 열고 곧바로 재생한다(?autoplay=1).
   원고 plan/lnob-film/narration.md · 근거 plan/lnob-film/sources.md · 나레이션 · 시각 audio/lnob/(scripts/lnob_film_tts.py).
-  전개는 한일기술사회 덱 3 · 6 – 11쪽 — 질병부담 지도 → 측정망 공백 → 가나 아크라 AI 추론 → 도시 · 국가 · 전지구 → 한반도 공백 → 1 km 시간별 추론 → LNOB.
+  전개는 한일기술사회 덱 3 · 6 – 11쪽 — 질병부담 지도 → 측정망 공백 → 가나 아크라 AI 추론 → 도시 · 국가 · 전지구 → 한반도 공백 → 1 km 시간별 추론 → LNOB. 줄기는 환경데이터 공백 → AI 환경데이터 생산 → LNOB 실현이다.
   자산 — lnob/ 의 그림 · 자료는 한일 덱 사본(gbd_texture.js · kr_grid_stations.js · 전세계측정망.jpg · LA_lur.jpg · 가나아크라시_대기질추론.jpg),
-    지구 텍스처 ../module/earth_day.js · 한반도 1 km 추론장 ../module/kr_field_preview.jpg(NO₂ 행, 6시간 간격 12장) · three.js vendor/three-r170.iife.js.
+    지구 텍스처 ../module/earth_day.js · 한반도 1 km 추론장 lnob/no2_hourly_1km.js(NO₂ 1시간 간격 72장, scripts/build_lnob_field.py) · 표고 lnob/kr_dem_250m.js(scripts/build_lnob_dem.py) · three.js vendor/three-r170.iife.js.
 
   화면은 모두 '지금 시각 t' 의 함수다 — 어느 시각으로 옮겨도 같은 그림이 나온다(막대로 옮기기 · 점검용 ?t=초).
   첫 장면은 표지 지구본과 같은 자리 · 크기(무대 1600 × 900 에서 중심 (1187, 390) · 반지름 276)에서 시작해 가운데로 커진다.
@@ -92,8 +92,11 @@
   /* S4 · S5 한반도 */
   #kr{left:0;top:0;width:1600px;height:900px}
   #krcv{position:absolute;left:820px;top:96px;width:640px;height:680px}
-  #fld{position:absolute;left:840px;top:96px;width:600px;height:680px;opacity:0}
-  #fld canvas{width:100%;height:100%}
+  #bloom{position:absolute;left:0;top:0;width:1600px;height:900px;mix-blend-mode:screen;opacity:0;pointer-events:none}   /* S5 지형 위 농도색의 빛 번짐 */
+  .infld{-webkit-mask-image:linear-gradient(#000 84.5%,transparent 87.5%);mask-image:linear-gradient(#000 84.5%,transparent 87.5%)}   /* 자막 · 막대 자리에는 지형을 그리지 않는다 */
+  #kscrim{position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,rgba(5,13,22,.9) 0%,rgba(5,13,22,.8) 34%,rgba(5,13,22,0) 56%),linear-gradient(rgba(5,13,22,.85),rgba(5,13,22,0) 16%)}
+  .cty{position:absolute;left:0;top:0;opacity:0;font-size:19px;font-weight:800;color:#fff;white-space:nowrap;text-shadow:0 0 8px #050d16,0 0 3px #050d16;pointer-events:none}
+  .cty::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:22px;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0))}
   .kn{position:absolute;left:150px;width:600px}
   .kn .l{font-size:22px;font-weight:700;color:var(--mut)}
   .kn .v{font-size:66px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
@@ -103,15 +106,26 @@
   #kn3{top:440px} #kn3 .v{font-size:150px;color:#ff8a5c} #kn3 .v small{font-size:60px;color:#ff8a5c}
   #kbar{position:absolute;left:150px;top:660px;width:520px;height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
   #kbar i{display:block;height:100%;width:0;background:#ff8a5c}
-  #ai{position:absolute;left:150px;top:170px;width:620px}
+  #ai{position:absolute;left:150px;top:128px;width:620px}
   #ai .l{font-size:24px;font-weight:700;color:var(--acc)}
   #ai .v{font-size:76px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
   #ai .v em{font-style:normal;background:linear-gradient(100deg,#b9a3ff,#4fd0f0);-webkit-background-clip:text;background-clip:text;color:transparent}
-  #ai .t{font-size:34px;font-weight:800;margin-top:26px;font-variant-numeric:tabular-nums}
+  #ai .t{font-size:32px;font-weight:800;margin-top:24px;font-variant-numeric:tabular-nums}
   #ai .n{font-size:19px;color:var(--mut);margin-top:6px;line-height:1.45}
-  #ai .all{display:inline-block;margin-top:28px;padding:10px 20px;border-radius:12px;background:rgba(79,208,240,.16);border:1px solid rgba(79,208,240,.6);font-size:26px;font-weight:800;opacity:0}
+  #tl{display:flex;gap:12px;margin-top:14px;width:540px}
+  #tl div{flex:1} #tl span{display:block;font-size:17px;font-weight:700;color:var(--mut);margin-top:7px}
+  #tl p{display:flex;gap:2px;height:30px;align-items:flex-end}
+  #tl i{flex:1;height:14px;border-radius:1.5px;background:rgba(255,255,255,.16)}
+  #tl i.p{background:#37b9c9} #tl i.c{height:30px;background:#fff;box-shadow:0 0 12px #7ef0e0}
+  #ai .cov{margin-top:20px;width:540px} #ai .cov .k{font-size:22px;font-weight:700;color:var(--mut)}
+  #ai .cov .p{display:flex;align-items:baseline;gap:18px;font-size:84px;font-weight:900;letter-spacing:-.02em;line-height:1.08;font-variant-numeric:tabular-nums}
+  #ai .cov .p small{font-size:26px;font-weight:700;letter-spacing:0;color:var(--mut)}
+  #ai .cov .g{height:12px;border-radius:6px;background:rgba(255,255,255,.13);overflow:hidden;margin-top:8px} #ai .cov .g i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fd0f0,#7ef0b6)}
+  #ai .sta{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:20px;font-weight:700;color:#d8f6ff}
+  #ai .sta::before{content:"";width:4px;height:24px;border-radius:2px;background:linear-gradient(rgba(150,240,255,.1),#e8fcff);box-shadow:0 0 10px #7fe6ff}
+  #kvoid{position:absolute;left:150px;top:694px;font-size:38px;font-weight:800;letter-spacing:-.01em;opacity:0} #kvoid em{font-style:normal;color:#ff8a5c}
   #cbar{position:absolute;left:150px;top:690px;width:420px}
-  #cbar .g{height:14px;border-radius:7px;background:linear-gradient(90deg,#f7fcfd,#e0ecf4,#bfd3e6,#9ebcda,#8c96c6,#8c6bb1,#88419d,#810f7c,#4d004b)}
+  #cbar .g{height:14px;border-radius:7px;background:linear-gradient(90deg,#173375 0%,#1c6bcc 20%,#149ec2 34%,#4cd199 46%,#f5db5c 56%,#ff8a33 68%,#eb2b45 82%,#ff9ed1 100%)}
   #cbar .tk{position:relative;height:22px;font-size:15px;color:var(--mut)}
   #cbar .tk span{position:absolute;top:4px;transform:translateX(-50%)}
   #cbar b{display:block;font-size:17px;font-weight:700;margin-bottom:6px}
@@ -160,6 +174,7 @@
 <div id="stage">
   <canvas id="stars" width="1600" height="900"></canvas>
   <canvas id="gl"></canvas>
+  <canvas id="bloom" width="400" height="225"></canvas>
   <div id="glow"></div>
   <svg id="ring" viewBox="-100 -100 200 200"></svg>
   <span class="glab" id="lab-as"><span>아시아</span></span>
@@ -169,7 +184,7 @@
   <div class="lay" id="st"><div class="card"><img src="lnob/전세계측정망.jpg" alt="전 세계 대기질 측정망 분포와 대륙별 측정소 수">
     <span class="hole" id="st-hole"></span>
     <span class="chip" id="st-chip">아프리카 — 대륙 중 최소 측정소<small>주황 사각형 = 아프리카 최다 오염 40개 도시</small></span>
-    <span class="chip uncert" id="st-unc">측정 공백 지역 — 정책 · 환경보건의 불확실 영역</span></div></div>
+    <span class="chip uncert" id="st-unc">환경데이터 공백 지역 — 정책 · 환경보건의 불확실 영역</span></div></div>
 
   <div class="lay" id="acc">
     <figure><figcaption>학습 — 로스앤젤레스<span>연평균 NO₂ 200 m · LUR 정답</span></figcaption><canvas id="acc-la"></canvas></figure>
@@ -179,7 +194,7 @@
       <b>비지도 전이학습</b><i>적대적 생성형 신경망<br>고해상도 위성영상</i></div>
     <figure><figcaption>추론 — 가나 아크라<span>현지 정답 없이</span></figcaption><canvas id="acc-gh"></canvas><span class="r2" id="acc-r2">R² 0.54</span></figure>
   </div>
-  <div class="lay" id="quote"><p>측정망 밖에 남겨진 사람들에게도 대기질 정보를</p><b>누구도 소외되지 않는다</b></div>
+  <div class="lay" id="quote"><p>데이터가 없던 곳에 환경데이터를</p><b>누구도 소외되지 않는다</b></div>
 
   <div id="pin"></div><div id="cn"></div>
   <div class="lay sc" id="sc1" style="top:150px"><span class="k">도시 규모</span><b>미국 프레즈노</b><cite>Du et al. (2026) GraPhy · 물리유도 그래프 신경망 · PM₂.₅</cite></div>
@@ -188,15 +203,18 @@
 
   <div class="lay" id="kr">
     <canvas id="krcv"></canvas>
-    <div id="fld"><canvas id="fldcv"></canvas></div>
+    <div id="kscrim"></div><div id="ctys"></div>
     <div class="kn" id="kn1"><div class="l">AirKorea 측정소</div><div class="v"><span id="kv1">0</span><small>곳</small></div></div>
     <div class="kn" id="kn2"><div class="l">1 km 육지 격자</div><div class="v"><span id="kv2">0</span><small>칸</small></div></div>
     <div class="kn" id="kn3"><div class="l">지상 관측이 닿는 격자</div><div class="v"><span id="kv3">0.6</span><small>%</small></div></div>
     <div id="kbar"><i id="kbi"></i></div>
-    <div id="ai"><div class="l">AI 추론 — AMR-HGN</div><div class="v"><em>1 km × 매시간</em></div>
-      <div class="t" id="ftime">2023.03.11 00시</div><div class="n">NO₂ 추론 농도장 · 2023년 3월 11 – 13일 사례 · 6시간 간격 표시</div>
-      <div class="all" id="ai-all">측정소 없는 격자까지 — 107,158칸 전체</div></div>
-    <div id="cbar"><b>NO₂ (ppb)</b><div class="g"></div><div class="tk"><span style="left:0">0</span><span style="left:28.4%">5</span><span style="left:53.3%">20</span><span style="left:73%">40</span><span style="left:100%">80</span></div></div>
+    <div id="kvoid">나머지 격자 — <em>환경데이터 공백</em></div>
+    <div id="ai"><div class="l">AI 환경데이터 생산 — AMR-HGN</div><div class="v"><em>1 km × 1시간</em></div>
+      <div class="cov"><div class="k">환경데이터 확보 격자 — 지상 관측 + AI 추론</div><div class="p"><span id="cv-p">0.6%</span><small id="cv-n">664칸</small></div><div class="g"><i id="cv-b"></i></div></div>
+      <div class="t" id="ftime">2023.03.11 00시</div><div class="n">NO₂ 추론 농도장 · 2023년 3월 11 – 13일 · 1시간 간격 72장</div>
+      <div id="tl"></div>
+      <div class="sta" id="ai-sta">빛기둥 — AirKorea 측정소 664곳</div></div>
+    <div id="cbar"><b>NO₂ 농도 (ppb) — 색 · 높이는 실제 표고(과장)</b><div class="g"></div><div class="tk"><span style="left:0">0</span><span style="left:28.4%">5</span><span style="left:53.3%">20</span><span style="left:73%">40</span><span style="left:100%">80</span></div></div>
   </div>
 
   <div class="lay" id="fin">
@@ -213,7 +231,7 @@
   <div id="cap"><span class="who" id="who"></span><p id="sub"></p></div>
   <div id="bar"><button id="pp">▶ 재생</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="clock"></span></div>
   <div id="veil"></div>
-  <div id="start"><b>LNOB 실현 — 관측 공백지 대기오염 데이터의 AI 생산</b><i>약 2분 16초 · 여 · 남 교대 나레이션</i><button id="go">▶ 재생 (Enter)</button></div>
+  <div id="start"><b>LNOB 실현 — 관측 공백지 대기오염 데이터의 AI 생산</b><i>약 1분 46초 · 여 · 남 교대 나레이션</i><button id="go">▶ 재생 (Enter)</button></div>
 </div>
 
 <script src="audio/lnob/timeline.js"></script>
@@ -252,12 +270,12 @@
   /* ── 장면 이름 · 출처 ── */
   const SCN = {
     S0: ['대기오염 질병부담의 지역 편중', 'GBD 2021 Risk Factors Collaborators, The Lancet 403, 2162–2203 (2024)'],
-    S1: ['측정망 공백의 역설', 'Yadav et al. (2024), Environmental Pollution 342, 122914'],
-    S2: ['관측 공백지 AI 추론 — 가나 아크라', 'Yadav et al. (2024), Environmental Pollution 342, 122914'],
+    S1: ['환경데이터 공백 — 측정망의 역설', 'Yadav et al. (2024), Environmental Pollution 342, 122914'],
+    S2: ['AI 환경데이터 생산 — 가나 아크라', 'Yadav et al. (2024), Environmental Pollution 342, 122914'],
     S3: ['연구 규모의 확장 — 도시 · 국가 · 전지구', 'Du et al. (2026) · Zhang et al. (2022, 프리프린트) · Zhao et al. (2023)'],
-    S4: ['한반도 측정망 공백', '1 km 육지 격자 107,158 · AirKorea 측정소 664 (박사논문 전국 4도메인)'],
-    S5: ['1 km 시간별 AI 추론', 'AMR-HGN E2E 1 km 시간별 추론(2023-03-11 ~ 13 사례) · 발표용 시각 자산'],
-    S6: ['LNOB — 누구도 소외되지 않는다', '지속가능발전목표(SDGs) 대원칙 · TWI2050 디지털 전환의 적용 해석'],
+    S4: ['한반도의 환경데이터 공백', '1 km 육지 격자 107,158 · AirKorea 측정소 664 (박사논문 전국 4도메인)'],
+    S5: ['AI 환경데이터 생산 — 한반도', 'AMR-HGN E2E 추론 사례(2023-03-11 ~ 13) · 보간 표시 · 표고 Terrain Tiles(AWS Open Data)'],
+    S6: ['LNOB 실현 — 누구도 소외되지 않는다', '지속가능발전목표(SDGs) 대원칙 · TWI2050 디지털 전환의 적용 해석'],
   };
 
   /* ══ 지구본(three.js) — 한 격자에 구면 · 평면(질병부담 원 그림과 같은 정방형) 두 자리 · 텍스처 둘(지구 · 질병부담) ══
@@ -338,6 +356,7 @@
     const K = Math.min(2, (devicePixelRatio || 1) * Math.min(innerWidth / 1600, innerHeight / 900));
     renderer.setPixelRatio(1); renderer.setSize(Math.round(1600 * Math.max(1, K)), Math.round(900 * Math.max(1, K)), false);
     gl = { renderer, scene, cam, U };
+    fldReady.then(initFld).catch(e => console.error('추론장을 준비하지 못했다', e));
   }
 
   /* 지구본 자세 — 시각 t 의 함수. [t, 요(°), 피치(°), 반지름, 중심 x, 중심 y] — 중심은 무대 가운데 원점(y 위).
@@ -437,8 +456,8 @@
     const F = { c: 330.7 - D.x0, r: D.y1 - 585.4 }, fb = P(F.c, F.r), C0 = { x: W / 2, y: H / 2 + 20 }, Z = 14 / s;
     const DIST = (() => { const a = []; for (const L of [main, jeju]) for (let k = 0; k < L.length; k += 2) a.push(Math.hypot(L[k] + .5 - F.c, L[k + 1] + .5 - F.r)); return Float32Array.from(a).sort(); })();
     const below = v => { let lo = 0, hi = DIST.length; while (lo < hi) { const m = (lo + hi) >> 1; if (DIST[m] < v) lo = m + 1; else hi = m; } return lo; };
-    return { D, draw(t){
-      const tS = b('S4.F:육백육십사 곳'), tG = b('S4.M:일 킬로미터 격자로'), tE = b('S4.M:한반도의 대부분이');
+    return { D, land, s, BM, mo, F, STK, draw(t){
+      const tS = b('S4.F:육백육십사 곳'), tG = b('S4.M:일 킬로미터 격자로'), tE = b('S4.M:나머지는');
       // 확대(1.3초) → 머묾 → 물러남(1.6초). 켜짐 반지름(km) — 확대 화면 안을 2.4초에 채우고, 물러나며 전국으로
       const e = ease(ramp(t, tG, 1.3)) * (1 - ease(ramp(t, tG + 3.8, 1.6)));
       const z = Math.exp(Math.log(Z) * e), ox = lerp(fb[0], C0.x, e), oy = lerp(fb[1], C0.y, e), T2 = (x, y) => [ox + (x - fb[0]) * z, oy + (y - fb[1]) * z];
@@ -488,21 +507,127 @@
     } };
   })();
 
-  /* ══ S5 한반도 1 km 추론장 — 미리보기 판(12 시각 × 3 물질, 한 장 411 × 536)의 NO₂ 행. 무효 셀(흰색)은 투명하게 ══ */
-  const FLD = { frames: [] };
-  loadImg('../module/kr_field_preview.jpg').then(im => {
-    for (let i = 0; i < 12; i++) { const c = document.createElement('canvas'); c.width = 411; c.height = 536; const g = c.getContext('2d');
-      g.drawImage(im, i * 411, 536, 411, 536, 0, 0, 411, 536); const d = g.getImageData(0, 0, 411, 536), a = d.data;
-      for (let k = 0; k < a.length; k += 4) if (a[k] >= 250 && a[k + 1] >= 250 && a[k + 2] >= 250) a[k + 3] = 0;
-      g.putImageData(d, 0, 0); FLD.frames.push(c); }
-  }).catch(e => console.error('추론장 그림을 읽지 못했다', e));
-  const fcv = $('fldcv'); fcv.width = 1200; fcv.height = 1360; const fg = fcv.getContext('2d');
+  /* ══ S5 한반도 1 km 추론장(2026-12-03 다시 제작 — 사용자 지시 '지형을 3d 로, 그 위에 농도장을 색으로').
+     높이 = 실제 표고(lnob/kr_dem_250m.js 250 m, 과장), 색 = AMR-HGN E2E NO₂ 1시간 간격 72장(lnob/no2_hourly_1km.js, scripts/build_lnob_field.py).
+     움직임 — S4 지도와 같은 자리의 수직 시점 → 데이터 없는 회색 지형으로 기울임 → '인공지능이' 에서 측정소로부터 색이 퍼지며 채워짐(확보 격자 0.6% → 100%)
+       → '산간에서' 평창 · 강원 산간으로 내려가 1 km 칸을 보임 → '측정소가 없는 곳에도' 전국.
+     자료는 반드시 data URI 로 싣는다(file:// 에서 캔버스가 막히지 않게). */
+  let fld = null;
+  const fldReady = Promise.all([loadScript('lnob/no2_hourly_1km.js'), loadScript('lnob/kr_dem_250m.js')]).then(() => Promise.all([loadImg(window.NO2H.src), loadImg(window.KR_DEM.src)]));
+  $('tl').innerHTML = [11, 12, 13].map(d => `<div><p>${'<i></i>'.repeat(24)}</p><span>3월 ${d}일</span></div>`).join('');
+  const TK = [...$('tl').querySelectorAll('i')];
+  function initFld([im, id]){
+    const N = window.NO2H, { w, h, nf, cols } = N, E = window.KR_DEM, { nx, ny } = E, NN = w * h;
+    const c = document.createElement('canvas'), px = (m, x, y, a, b2) => { c.width = a; c.height = b2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(m, -x, -y); return g.getImageData(0, 0, a, b2).data; };
+    // 가장 가까운 육지 칸 · 측정소까지 거리(km) — 두 번 훑는 근사. 육지 칸 번호는 바다 칸을 이웃 육지 값으로 메워 해안에서 색이 흐려지지 않게 한다
+    const sweep = seed => { const d = new Float32Array(NN).fill(1e4), o = new Int32Array(NN); seed.forEach(i => { d[i] = 0; o[i] = i; });
+      const go = (i, x, y, q) => { for (const [dx, dy] of q) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X, v = d[j] + (dx && dy ? 1.414 : 1); if (v < d[i]) { d[i] = v; o[i] = o[j]; } } };
+      const q0 = [[-1, 0], [0, -1], [-1, -1], [1, -1]], q1 = [[1, 0], [0, 1], [1, 1], [-1, 1]];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) go(y * w + x, x, y, q0);
+      for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) go(y * w + x, x, y, q1);
+      return { d, o }; };
+    const land = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (KR.land(x, y)) land.push(y * w + x);
+    const L = sweep(land), S = sweep(KR.STK.map(([x, y]) => Math.floor(y) * w + Math.floor(x)).filter(i => i >= 0 && i < NN));
+    const vol = new Uint8Array(NN * nf);
+    for (let k = 0; k < nf; k++) { const d = px(im, k % cols * w, Math.floor(k / cols) * h, w, h), o = k * NN; for (let i = 0; i < NN; i++) vol[o + i] = d[(L.d[i] < 4 ? L.o[i] : i) * 4]; }
+    const tex = new T.DataArrayTexture(vol, w, h, nf); tex.format = T.RedFormat; tex.type = T.UnsignedByteType; tex.minFilter = tex.magFilter = T.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
+    const dl = Float32Array.from(land, i => S.d[i]).sort(), far = dl[dl.length - 1];
+    const msk = new Uint8Array(NN * 4); for (let i = 0; i < NN; i++) { msk[i * 4] = L.d[i] === 0 ? 255 : 0; msk[i * 4 + 1] = Math.min(255, S.d[L.d[i] < 4 ? L.o[i] : i] / far * 255); msk[i * 4 + 3] = 255; }
+    const tm = new T.DataTexture(msk, w, h, T.RGBAFormat); tm.magFilter = T.LinearFilter; tm.minFilter = T.LinearMipmapLinearFilter; tm.generateMipmaps = true; tm.needsUpdate = true;
+    // 표고(km) · 주변과의 높낮이
+    const de = px(id, 0, 0, nx, ny), hf = T.DataUtils.toHalfFloat, lutZ = Uint16Array.from({ length: E.zmax + 1 }, (_, k) => hf(k / 1000)), lutB = Uint16Array.from({ length: 256 }, (_, k) => hf((k - 128) / 128));
+    const z = new Uint16Array(nx * ny), dt = new Uint16Array(nx * ny * 2);
+    for (let i = 0; i < nx * ny; i++) { z[i] = de[i * 4] * 256 + de[i * 4 + 1]; dt[i * 2] = lutZ[z[i]]; dt[i * 2 + 1] = lutB[z[i] ? de[i * 4 + 2] : 128]; }
+    const td = new T.DataTexture(dt, nx, ny, T.RGFormat, T.HalfFloatType); td.magFilter = T.LinearFilter; td.minFilter = T.LinearMipmapLinearFilter; td.generateMipmaps = true; td.needsUpdate = true;
+    c.width = c.height = 1;
+    const U = { uV: { value: tex }, uD: { value: td }, uM: { value: tm }, uF: { value: 0 }, uRev: { value: 0 }, uH: { value: 0 }, uN: { value: 6 }, uNear: { value: 0 }, uBeam: { value: 0 }, uBW: { value: 1 }, uLine: { value: 0 }, uC: { value: new T.Vector2() } };
+    const COM = `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uV; uniform sampler2D uD, uM; uniform float uF, uRev, uH, uN, uNear, uBeam, uBW, uLine; uniform vec2 uC;
+      const vec2 WH = vec2(${w}., ${h}.), D0 = vec2(${E.c0}., ${E.r0}.), DS = vec2(${nx * E.step}., ${ny * E.step}.);
+      vec2 dem(vec2 p){ return textureLod(uD, (p - D0) / DS, mix(2.6, 0., uNear)).rg; }\n`;
+    const mat = (vs, fs, o = {}) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, vertexShader: COM + `vec4 proj(vec3 p){ return projectionMatrix * viewMatrix * vec4(p, 1.); }\n` + vs, fragmentShader: COM + 'out vec4 o;\n' + fs, ...o });
+    const sc = new T.Scene(), add = (m, ord) => { m.frustumCulled = false; m.renderOrder = ord; sc.add(m); };
+    // 바다 — 해안을 따라 번지는 빛 · 50 km 눈금
+    const pl = new T.PlaneGeometry(2400, 2400); pl.rotateX(-Math.PI / 2);
+    add(new T.Mesh(pl, mat(`out vec2 q; void main(){ q = position.xz; gl_Position = proj(vec3(position.x, -.5, position.z)); }`,
+      `in vec2 q; void main(){ vec2 p = (q + uC) / WH, e = max(abs(p - .5) - .5, 0.); float g = (textureLod(uM, p, 2.5).r * .5 + textureLod(uM, p, 4.5).r * .6) * exp(-dot(e, e) * 400.);
+        vec2 d = abs(fract(q / 50. + .5) - .5) * 50. / fwidth(q); float l = 1. - smoothstep(.4, 1.3, min(d.x, d.y)), f = exp(-dot(q, q) / 1.6e5);
+        o = vec4(mix(vec3(.25, .62, .95), vec3(.25, .85, .95), g), (l * .13 + .04) * f * uLine + g * .42 * uLine); }`, { transparent: true, depthWrite: false })), 0);
+    // 지형 — 0.5 km 그물. 농도 자료가 있는 육지 + 북쪽에 이어지는 어두운 바탕 지형
+    const NR = 150, gw = Math.round(nx * E.step * 2) + 1, gh = Math.round(ny * E.step * 2) + 1, vi = new Int32Array(gw * gh).fill(-1), P = [], I = [];
+    const vid = (i, j) => { const k = j * gw + i; if (vi[k] < 0) { vi[k] = P.length / 2; P.push(E.c0 + i / 2, E.r0 + j / 2); } return vi[k]; };
+    for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) { const x = E.c0 + i / 2 + .25, y = E.r0 + j / 2 + .25, X = Math.floor(x), Y = Math.floor(y);
+      const inD = X >= 0 && Y >= 0 && X < w && Y < h && L.d[Y * w + X] < 1.5, zz = z[Math.min(ny - 1, j * 2 + 1) * nx + Math.min(nx - 1, i * 2 + 1)];
+      if (!inD && !(zz > 0 && y < NR)) continue; const a = vid(i, j), b2 = vid(i + 1, j), d = vid(i + 1, j + 1), e = vid(i, j + 1); I.push(a, e, d, a, d, b2); }
+    const tg = new T.BufferGeometry(); tg.setAttribute('aP', new T.BufferAttribute(new Float32Array(P), 2)); tg.setAttribute('position', new T.BufferAttribute(new Float32Array(P.length / 2 * 3), 3)); tg.setIndex(new T.BufferAttribute(new Uint32Array(I), 1));
+    add(new T.Mesh(tg, mat(`in vec2 aP; out vec2 q; void main(){ q = aP; gl_Position = proj(vec3(aP.x - uC.x, dem(aP).r * uH, aP.y - uC.y)); }`,
+      `in vec2 q;
+      vec3 ramp(float u){ vec3 k[8] = vec3[8](vec3(0.09,0.2,0.46), vec3(0.11,0.42,0.8), vec3(0.08,0.62,0.76), vec3(0.3,0.82,0.6), vec3(0.96,0.86,0.36), vec3(1.0,0.54,0.2), vec3(0.92,0.17,0.27), vec3(1.0,0.62,0.82)); float p[8] = float[8](0.0, 0.2, 0.34, 0.46, 0.56, 0.68, 0.82, 1.0);
+        for (int i = 1; i < 8; i++) if (u <= p[i]) return mix(k[i-1], k[i], (u - p[i-1]) / (p[i] - p[i-1])); return k[7]; }
+      float enc(vec2 p){ float a = floor(uF); return pow(mix(pow(texture(uV, vec3(p / WH, a)).r, 2.2), pow(texture(uV, vec3(p / WH, a + 1.)).r, 2.2), fract(uF)), 1. / 2.2); }
+      void main(){
+        vec2 d = texture(uD, (q - D0) / DS).rg, uv = q / WH; bool box = all(greaterThan(uv, vec2(0.))) && all(lessThan(uv, vec2(1.)));
+        vec2 m = texture(uM, uv).rg; float in1 = box ? smoothstep(.40, .56, m.r) : 0., ctx = step(.0008, d.r) * (1. - smoothstep(${NR - 30}., ${NR}., q.y)) * smoothstep(-88., 10., q.y) * smoothstep(-38., 0., q.x) * (1. - smoothstep(330., 398., q.x));
+        float al = max(in1, ctx * .8); if (al < .02) discard;
+        float s = mix(.75, .25, uNear); vec2 g = vec2(dem(q + vec2(s, 0.)).r - dem(q - vec2(s, 0.)).r, dem(q + vec2(0., s)).r - dem(q - vec2(0., s)).r) / (2. * s) * uN;
+        vec3 n = normalize(vec3(-g.x, 1., -g.y));
+        float df = max(dot(n, normalize(vec3(-.62, .62, -.48))), 0.), bk = max(dot(n, normalize(vec3(.7, .45, .5))), 0.), ao = clamp(.82 + d.g * 1.1, .42, 1.25);
+        float sh = (.20 + 1.18 * df + .16 * bk) * ao;
+        vec3 gray = mix(vec3(.20, .25, .31), vec3(.50, .56, .62), clamp(d.r * 1.1, 0., 1.)) * sh;
+        float u = mix(enc(q), enc(floor(q) + .5), uNear); vec3 cr = ramp(clamp(u, 0., 1.)), col = cr * (sh * .98 + .08) + cr * smoothstep(.5, .95, u) * .30;
+        col += vec3(.75, .9, 1.) * pow(max(df, 0.), 14.) * .10;
+        vec2 gl2 = abs(fract(q + .5) - .5) / fwidth(q); col *= 1. - uNear * .42 * (1. - smoothstep(.3, 1.2, min(gl2.x, gl2.y))) * (1. - smoothstep(.12, .35, max(fwidth(q.x), fwidth(q.y))));
+        float ds = m.g * ${far.toFixed(2)}, on = smoothstep(ds, ds + 2.5, uRev), fr = exp(-abs(uRev - ds - 1.2) / 1.3) * step(.01, uRev);
+        vec3 c1 = mix(gray, col, on) + vec3(.35, .95, 1.) * fr * .75;
+        o = vec4(mix(gray * .42, c1, in1), al); }`, { transparent: true, side: T.DoubleSide })), 1);
+    // 시도 경계 — 지형을 따라
+    const Ln = []; N.sido.forEach(a => { for (let k = 2; k < a.length; k += 2) { const n = Math.max(1, Math.ceil(Math.hypot(a[k] - a[k - 2], a[k + 1] - a[k - 1])));
+      for (let j = 0; j < n; j++) for (const q of [j / n, (j + 1) / n]) Ln.push(lerp(a[k - 2], a[k], q), 0, lerp(a[k - 1], a[k + 1], q)); } });
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(Ln, 3));
+    add(new T.LineSegments(lg, mat(`void main(){ gl_Position = proj(vec3(position.x - uC.x, dem(position.xz).r * uH + .5, position.z - uC.y)); gl_Position.z -= .0006 * gl_Position.w; }`,
+      `void main(){ o = vec4(1., 1., 1., .38 * uLine); }`, { transparent: true, depthWrite: false })), 2);
+    // 측정소 — 빛기둥(시선을 향하는 띠)
+    const bg = new T.InstancedBufferGeometry(); bg.setIndex([0, 1, 2, 0, 2, 3]); bg.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
+    bg.setAttribute('aS', new T.InstancedBufferAttribute(new Float32Array(KR.STK.flat()), 2)); bg.instanceCount = KR.STK.length;
+    add(new T.Mesh(bg, mat(`in vec2 aS; out vec2 q; void main(){ q = position.xy;
+        vec4 b = viewMatrix * vec4(aS.x - uC.x, dem(aS).r * uH + position.y * uBW * 24., aS.y - uC.y, 1.); b.x += position.x * uBW * .8; gl_Position = projectionMatrix * b; }`,
+      `in vec2 q; void main(){ float a = exp(-q.x * q.x * 5.) * pow(1. - q.y, 1.6); a *= uBeam; o = vec4(mix(vec3(.4, .9, 1.), vec3(1.), a) * a, a); }`,
+      { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, side: T.DoubleSide })), 3);
+    $('ctys').innerHTML = Object.keys(N.cities).map(k => `<span class="cty">${k}</span>`).join('') + '<span class="cty">평창 · 강원 산간</span>';
+    const lab = Object.values(N.cities).concat([[KR.F.c, KR.F.r]]).map((p, k) => ({ p, e: $('ctys').children[k], zoom: k === Object.keys(N.cities).length }));
+    const elev = (x, y) => z[Math.floor((y - E.r0) / E.step) * nx + Math.floor((x - E.c0) / E.step)] / 1000;
+    const share = v => { let lo = 0, hi = dl.length; while (lo < hi) { const m = (lo + hi) >> 1; if (dl[m] < v) lo = m + 1; else hi = m; } return lo / dl.length; };
+    const reach = p => dl[Math.floor(p * (dl.length - 1))];   // 칸의 비율 p 가 켜지는 거리 — 확보 격자 수가 고르게 오른다
+    fld = { reach, sc, U, cam: new T.PerspectiveCamera(35, 16 / 9, 5, 5000), far, nf, lab, elev, share, w, h, bg: $('bloom').getContext('2d') };
+    drawFld(SC.S5.start + 3); $('bloom').style.opacity = 0; $('gl').style.opacity = 1;   // 셰이더 · 텍스처를 미리 올린다 — 장면에 들어갈 때 걸리지 않게
+  }
+  /* 시점 — [t, 목표 열, 목표 행, 거리(km), 올려본각(90 = 수직), 방위(°), 화면 중심 x, y] */
+  const A5 = SC.S5.start, AG = b('S5.F:인공지능이'), AS = b('S5.F:산간에서'), AB = b('S5.F:측정소가 없는 곳에도'), TAN = Math.tan(17.5 * D2R);
+  const VIEW = !KR ? [] : (() => { const c = (KR.BM.x0 + KR.BM.x1) / 2, r = (KR.BM.y0 + KR.BM.y1) / 2, d0 = 450 / TAN / KR.s, f = KR.F;
+    return [[A5 - .5, c, r, d0, 89.9, 0, 1140, 436], [A5 + .5, c, r, d0, 89.9, 0, 1140, 436], [AG + .6, c + 2, r + 56, d0 * .9, 47, -20, 1130, 420], [AS - .2, c + 2, r + 50, d0 * .93, 45, 4, 1130, 420],
+      [AS + 1.7, f.c, f.r, 118, 30, 24, 1120, 480], [AB - .3, f.c + 6, f.r + 4, 92, 27, 50, 1120, 480], [AB + 1.8, c + 2, r + 54, d0 * .9, 47, 22, 1130, 420], [SC.S6.start, c + 2, r + 54, d0 * .88, 48, 8, 1130, 420]]; })();
+  function view(t){ let i = 1; while (i < VIEW.length - 1 && t >= VIEW[i][0]) i++; const a = VIEW[i - 1], c = VIEW[i], e = ease((t - a[0]) / (c[0] - a[0]));
+    return a.map((v, k) => k === 3 ? Math.exp(lerp(Math.log(v), Math.log(c[k]), e)) : lerp(v, c[k], e)); }
   function drawFld(t){
-    if (FLD.frames.length < 12) return;
-    const k = Math.floor(Math.max(0, t - SC.S5.start) * 2.2) % 12, s = Math.min(1200 / 411, 1360 / 536), w = 411 * s, h = 536 * s;
-    fg.clearRect(0, 0, 1200, 1360); fg.imageSmoothingEnabled = true; fg.drawImage(FLD.frames[k], (1200 - w) / 2, (1360 - h) / 2, w, h);
-    const d = new Date(Date.UTC(2023, 2, 11, 0) + k * 6 * 3600e3);   // KST 표기(t0 = 2023-03-11 00 KST, 6시간 간격)
-    $('ftime').textContent = `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}시`;
+    const TB = AB + 1.4, hr = t < TB ? 65 * clamp((t - AG) / (TB - AG)) : 65 + 6 * clamp((t - TB) / (SC.S6.start - .7 - TB)), k = Math.floor(hr + 1e-6);
+    $('ftime').textContent = `2023.03.${11 + Math.floor(k / 24)} ${String(k % 24).padStart(2, '0')}시`;
+    TK.forEach((e, n) => { e.className = n === k ? 'c' : n < k ? 'p' : ''; });
+    if (!fld) return;
+    const { U, cam } = fld, [, tx, ty, D, el, az, px, py] = view(t), E = el * D2R, Z = az * D2R, near = 1 - ramp(D, 130, 260);
+    const rp = ramp(t, AG, Math.max(2.2, AS - AG - .8)), rev = fld.reach(rp) + 2.5 * Math.min(1, rp * 8) + 6 * ramp(t, AS - .8, .5), sh = rev > 0 ? fld.share(rev - 2.5) : 0;   // 색이 다 찬 칸의 비율
+    $('cv-p').textContent = sh >= 1 ? '100%' : (.6 + 99.4 * sh).toFixed(1) + '%'; $('cv-n').textContent = Math.round(lerp(664, KR.D.n_grid, sh)).toLocaleString('en-US') + ' / ' + KR.D.n_grid.toLocaleString('en-US') + '칸'; $('cv-b').style.width = .6 + 99.4 * sh + '%';
+    U.uF.value = Math.min(hr, fld.nf - 1.001); U.uC.value.set(tx, ty); U.uRev.value = rev; U.uNear.value = near;
+    U.uH.value = lerp(17, 5, near) * ease(ramp(t, A5 + .4, 2.2)); U.uN.value = lerp(8.5, 3.2, near);
+    U.uLine.value = ramp(t, A5 + .4, 1.2) * (1 - near * .6); U.uBW.value = lerp(1, .3, near);
+    U.uBeam.value = Math.max(win(t, A5 - .2, AG + 2.6, .8) * .95, ramp(t, AS + .8, .8) * .8 * (1 - ramp(t, AB + .6, .8)));
+    cam.position.set(Math.sin(Z) * Math.cos(E) * D, Math.sin(E) * D, Math.cos(Z) * Math.cos(E) * D); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0);
+    cam.setViewOffset(1600, 900, 800 - px, 450 - py, 1600, 900); cam.updateMatrixWorld();
+    gl.renderer.render(fld.sc, cam);
+    const g = fld.bg; g.globalCompositeOperation = 'copy'; g.filter = 'brightness(.75) contrast(1.7) blur(5px)'; g.drawImage($('gl'), 0, 0, 400, 225);
+    $('kscrim').style.opacity = near * .95;
+    const v = new T.Vector3();
+    fld.lab.forEach(({ p, e, zoom }) => { v.set(p[0] - tx, fld.elev(p[0], p[1]) * U.uH.value + 1, p[1] - ty).project(cam);
+      const X = 800 + v.x * 800, Y = 450 - v.y * 450, on = zoom ? near * .95 : ramp(t, AG + 1.5, 1) * (1 - near);
+      e.style.opacity = X > 760 && X < 1560 && Y > 130 && Y < 770 ? on : 0; e.style.transform = `translate(${X.toFixed(1)}px,${(Y - 24).toFixed(1)}px) translate(-50%,-100%)`; });
   }
 
   /* ══ 한 시각의 화면 ══ */
@@ -521,7 +646,10 @@
     if (t >= SC.S3.start - .2 && t < SC.S3.start + .6) galpha = ease(ramp(t, SC.S3.start - .2, .8));
     if (t >= SC.S4.start + 1.0 && t < SC.S6.start) galpha = 1 - ease(ramp(t, SC.S4.start + 1.0, .9));
     if (t >= SC.S6.start) galpha = ease(ramp(t, SC.S6.start, 1.0));
-    if (gl) {
+    const inFld = fld && t >= SC.S5.start - .5 && t < SC.S6.start;   // S5 동안 지구본은 꺼져 있다 — 같은 캔버스에 농도 지형을 그린다
+    $('gl').classList.toggle('infld', !!inFld); $('bloom').classList.toggle('infld', !!inFld);
+    if (!inFld) $('gl').style.opacity = 1;
+    if (gl && !inFld) {
       const U = gl.U, [yaw, pit, R, cx, cy] = P;
       U.uRot.value.copy(new T.Matrix4().makeRotationX(pit * D2R).multiply(new T.Matrix4().makeRotationY(yaw * D2R)));
       U.uR.value = R; U.uC.value.set(cx, cy); U.uW.value = FW; U.uFC.value.set(FC[0], FC[1]); U.uMix.value = mix; U.uTex.value = texMix;
@@ -569,22 +697,23 @@
     // S4 · S5 한반도
     { const a = win(t, SC.S4.start + 1.2, SC.S6.start, .8); lay('kr', a);
       if (a > 0 && KR) KR.draw(t);
-      const s5 = ramp(t, SC.S5.start - .3, 1.0);
-      $('krcv').style.opacity = 1 - s5; $('fld').style.opacity = s5; if (s5 > 0) drawFld(t);
-      $('kn1').style.opacity = ramp(t, b('S4.F:육백육십사 곳'), .5) * (1 - s5);
-      $('kn2').style.opacity = ramp(t, b('S4.M:일 킬로미터 격자로'), .5) * (1 - s5);
-      const k3 = ramp(t, b('S4.M:영 점 육 퍼센트'), .5); $('kn3').style.opacity = k3 * (1 - s5); $('kbar').style.opacity = k3 * (1 - s5);
+      const s5 = ramp(t, SC.S5.start - .3, 1.0), k4 = 1 - ramp(t, SC.S5.start - .4, .45), a5 = ramp(t, SC.S5.start + .1, .6);   // 글자는 앞 장면이 다 사라진 뒤에 켠다
+      $('krcv').style.opacity = fld ? 1 - s5 : 1; if (s5 > 0 && a > 0) drawFld(t);
+      if (inFld) $('gl').style.opacity = s5 * a; $('bloom').style.opacity = inFld ? s5 * a * .4 : 0;
+      $('kn1').style.opacity = ramp(t, b('S4.F:육백육십사 곳'), .5) * k4;
+      $('kn2').style.opacity = ramp(t, b('S4.M:일 킬로미터 격자로'), .5) * k4;
+      const k3 = ramp(t, b('S4.M:영 점 육 퍼센트'), .5); $('kn3').style.opacity = k3 * k4; $('kbar').style.opacity = k3 * k4;
       $('kbi').style.width = (0.6 * eout(ramp(t, b('S4.M:영 점 육 퍼센트') + .3, .8))) + '%';
       $('kv3').textContent = '0.6';
-      $('ai').style.opacity = s5; $('cbar').style.opacity = s5;
-      $('ai-all').style.opacity = ramp(t, b('S5.F:측정소가 없는 곳에도'), .6); }
+      $('ai').style.opacity = a5; $('cbar').style.opacity = a5;
+      { const p = ramp(t, b('S4.M:나머지는'), .5), e = $('kvoid'); e.style.opacity = p * k4; e.style.transform = `translateX(${(1 - eout(p)) * -30}px)`; } }
 
     // S6 LNOB
     { const a = t >= SC.S6.start ? ramp(t, SC.S6.start + .6, .8) : 0; lay('fin', a);
       const [, , R, cx, cy] = P, X = 800 + cx, Y = 450 - cy, f0 = TL.items.find(i => i.id === 'S6.F').start;
       Object.assign($('fin-veil').style, { left: X - R * 1.25 + 'px', top: Y - R * 1.25 + 'px', width: R * 2.5 + 'px', height: R * 2.5 + 'px', opacity: ramp(t, f0 - .3, 1) });
       const pre = $('fin-pre'); const m0 = TL.items.find(i => i.id === 'S6.M').start, m1 = b('S6.M:데이터가 없는 곳에');
-      pre.style.top = '96px';pre.innerHTML = '기술의 혜택이 <em>모두에게</em>' + (t >= m1 ? ' — 데이터가 없는 곳에 <em>데이터를</em>' : '');
+      pre.style.top = '96px';pre.innerHTML = t >= m1 ? '데이터가 없는 곳에 <em>데이터를</em>' : '환경정책 · 환경보건 · <em>환경영향평가</em>';
       pre.style.opacity = ramp(t, m0, .6);
       const tx = $('fin-txt'); tx.style.top = (Y - 165) + 'px';
       tx.querySelectorAll('.big span').forEach((e, k) => { const p = ramp(t, f0 + .1 + k * .12, .7), q = eout(p);
@@ -644,9 +773,9 @@
     if (d.film === 'stop') stopAll(); else if (d.film === 'play') toggle(); else if (d.film === 'fade') fadeOut(); else if (d.film === 'wake') wake(); });
 
   if (q.has('t')) { $('start').style.transition = 'none'; $('start').classList.add('off'); const t = Number(q.get('t')); render(t);
-    const again = () => { if (gl && acc.gh && FLD.frames.length === 12) { render(t); document.body.dataset.shot = 'ready'; } else setTimeout(again, 100); }; glReady.then(again); }
+    const again = () => { if (gl && acc.gh && fld) { render(t); document.body.dataset.shot = 'ready'; } else setTimeout(again, 100); }; glReady.then(again); }
   else { if (q.get('autoplay') === '1') { $('start').classList.add('off'); play(); } requestAnimationFrame(tick); }
-  window.__film = { render, get t() { return audio.currentTime; }, TL, ready: () => !!gl && !!acc.gh && FLD.frames.length === 12 };   // 점검 스크립트용
+  window.__film = { render, get t() { return audio.currentTime; }, TL, ready: () => !!gl && !!acc.gh && !!fld };   // 점검 스크립트용
 })();
 </script>
 </body>
