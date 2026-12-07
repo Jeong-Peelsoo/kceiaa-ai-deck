@@ -15,7 +15,9 @@
   const D = window.DECK;
   if (!D || typeof D.index !== 'function') return;
 
-  const DECK_ID = 'kceiaa-20261217-eia-ai';
+  /* 덱 ID — 원본(8787)과 웨비나 판(8788)이 이 파일을 함께 쓰므로 고정하지 않는다. 서버의 api/health 가 준 deck_id 를 쓰고,
+     받기 전에는 주소로 짐작한다(2026-12-07 — 고정값 때문에 웨비나 판 질문이 '모르는 덱이다'로 모두 거절됐다) */
+  let deckId = /_웨비나/.test(decodeURIComponent(location.pathname)) || location.port === '8788' ? 'kceiaa-20261217-webinar' : 'kceiaa-20261217-eia-ai';
   const MAX_Q = 500, KEEP = 6;                  // 질문 길이 상한(서버와 같다) · 서버로 보내는 앞 대화 수
   const S = [...document.querySelectorAll('.slide')];
   const keyOf = k => (S[k] && S[k].dataset.key) || '';
@@ -169,6 +171,7 @@
     catch (e) { if (!models) models = null; return; }        // 서버가 없으면 다음에 다시 묻는다(받아 둔 목록은 그대로 쓴다)
     finally { healthP = null; }
     healthAt = Date.now();
+    if (typeof h.deck_id === 'string' && h.deck_id) deckId = h.deck_id;
     const gone = fillModels(h.models, h.default_model);
     if (gone && open) note(`모델 목록이 바뀌어 ${gone} 대신 ${pick.value} 로 답한다.`);
     pick.hidden = models.length < 2;
@@ -517,7 +520,7 @@
       const post = () => fetch('api/qa', {
         method: 'POST', signal: mine.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deck_id: DECK_ID, slide_key: key, question: q, conversation_id: th.conv, history: th.history.slice(-KEEP),
+        body: JSON.stringify({ deck_id: deckId, slide_key: key, question: q, conversation_id: th.conv, history: th.history.slice(-KEEP),
           ...(pick.value ? { model: pick.value } : {}) }),   // 목록을 아직 못 받았으면 서버 기본 모델
       });
       let r = await post();
