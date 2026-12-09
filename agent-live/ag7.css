@@ -1,4 +1,4 @@
-/* 웨비나 판 1장 AI 자동화 — 'AI 에이전트 작업 실황 v7' 장의 CSS. scripts/build_agent_live.py 가 만든다(손으로 고치지 말 것).
+/* 웨비나 판 1장 AI 자동화 — 'AI 에이전트 작업 실황 v8' 장의 CSS. scripts/build_agent_live.py 가 만든다(손으로 고치지 말 것).
    장마다 Shadow DOM 안에서만 읽힌다 — 웨비나 판 CSS 와 서로 닿지 않는다. :root · body 규칙은 .slide 로 옮겼다. */
 .slide{background:#fff}
 .vnote{position:absolute;right:0;top:4px;z-index:3;font-size:15px;font-weight:800;color:#fff;background:#d0021b;padding:5px 14px;border-radius:999px;letter-spacing:-.01em}
@@ -311,6 +311,36 @@ h2.htop em.g{background:linear-gradient(90deg,#00A040,#13a3a0 55%,#1565C0);-webk
 .sysmap .nd{box-sizing:border-box}
 .chatx .qa{font-size:14.5px}
 .cover .meta{font-size:18px}
+
+/* v8 사례 2 지역개황 */
+.mapv{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#e9eef0;box-shadow:0 18px 44px rgba(17,21,26,.18)}
+.mapv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .7s;background:#fff}
+.mapv img.on{opacity:1}
+.mapv .mcap{position:absolute;left:14px;top:14px;background:rgba(13,20,24,.82);color:#fff;font-size:16px;font-weight:700;padding:6px 14px;border-radius:8px}
+.mapv .mbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.08)}.mapv .mbar i{display:block;height:100%;width:0;background:var(--teal)}
+.mtabs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mtabs li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;cursor:pointer;transition:all .3s}
+.mtabs li em{font-style:normal;flex:0 0 30px;height:30px;border-radius:8px;background:var(--soft2);color:var(--teal);font:800 15px var(--f);display:flex;align-items:center;justify-content:center}
+.mtabs li b{display:block;font-size:18px;color:var(--ink)}.mtabs li small{display:block;font-size:14px;color:var(--dim)}
+.mtabs li.on{border-color:var(--teal);background:#eef7f6;box-shadow:0 6px 16px rgba(11,122,117,.14)}.mtabs li.on em{background:var(--teal);color:#fff}
+.cmap{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#06122a;box-shadow:0 18px 44px rgba(5,15,35,.35)}
+.cmap img{width:100%;height:100%;object-fit:cover;display:block;animation:kb 18s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08) translate(-1.5%,1%)}}
+.cmap .lg{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;background:rgba(4,14,32,.82);padding:12px 16px;border-radius:10px}
+.cmap .lg span{color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px}
+.cmap .lg span::before{content:'';width:34px;height:0;border-top:4px dashed var(--c)}
+.rq3x .bub.u{font-size:19px;line-height:1.55}
+.rq3x .steps{flex:1;display:flex;flex-direction:column}
+.rq3x .steps li{flex:1;max-height:110px;font-size:20px;padding:11px 4px;border-bottom:1px solid var(--hair);cursor:pointer;align-items:center}
+.rq3x .steps li .ic{flex:0 0 30px;height:30px;font-size:15px}
+.rq3x .steps li > div{flex:1;display:flex;flex-direction:column;gap:2px}
+.rq3x .steps li small{font-size:15.5px;color:var(--dim);font-weight:500}
+.rq3x .steps li .at{flex:0 0 auto;font:600 13px var(--mono);color:var(--dim);background:var(--soft2);border-radius:999px;padding:3px 9px}
+.pg10{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:12px;min-height:0}
+.pg10 .pg img{object-fit:contain;object-position:center top}
+.a3{position:relative;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 14px 34px rgba(17,21,26,.18)}
+.a3 img{width:100%;display:block}
+.a3 span{position:absolute;left:10px;bottom:10px;background:rgba(13,20,24,.82);color:#fff;font-size:14px;font-weight:700;padding:4px 10px;border-radius:6px}
 
 /* ── assets/vp.css ── */
 /* ── 전체 화면 영상 장 ── */

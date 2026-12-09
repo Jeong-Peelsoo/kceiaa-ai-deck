@@ -1,4 +1,4 @@
-/* 웨비나 판 1장 AI 자동화 — 'AI 에이전트 작업 실황 v7' 장(section.slide.ag7) 구동 (2026-12-01)
+/* 웨비나 판 1장 AI 자동화 — 'AI 에이전트 작업 실황 v7 · v8' 장(section.slide.ag7) 구동 (2026-12-01, 2026-12-07 v8 지역개황도면 넘김 더함)
    장 마크업은 scripts/build_agent_live.py 가 Shadow DOM 으로 넣는다. 이 파일은 v7 의 assets/deck.js · live.js · vplayer.js 를
    웨비나 판 엔진(window.DECK · window.conceptSteppers)에 맞춰 옮긴 것이다 — 연출 규칙은 v7 그대로다.
    · 장에 들어오면 타이핑 → 단계 → 결과 연출(data-seq), 숫자 세기(.count), 녹화 영상 자동 재생 + 로그 동기화, 전후 비교 가림막
@@ -77,6 +77,19 @@
     const go = n => { imgs[k].classList.remove('on'); dots[k].classList.remove('on'); k = (n + imgs.length) % imgs.length; imgs[k].classList.add('on'); dots[k].classList.add('on'); };
     kb.addEventListener('click', () => go(k + 1));
     if (!PRINT) setInterval(() => { if (kb.closest('.slide.on')) go(k + 1); }, +(kb.dataset.ms || 3800));
+  });
+  // 지역개황도면 7종(.mapv + .mtabs, 2026-12-07 v8 사례 2) — v8 본문 끝 스크립트를 옮김. 장이 보일 때만 2.6초마다 넘기고, 장에 들어오면 첫 도면부터, 항목을 누르면 그 도면
+  $$('.mapv').forEach(({ el: v }) => {
+    const sl = v.closest('.slide'), im = [...v.querySelectorAll('img')], tb = [...sl.querySelectorAll('.mtabs li')];
+    const bar = v.querySelector('.mbar i'), cap = v.querySelector('.mcap'), nm = tb.map(t => t.querySelector('b').textContent), D = 2600;
+    let k = 0, t0 = performance.now(), was = false;
+    const set = i => { k = i; im.forEach((m, j) => m.classList.toggle('on', j === i)); tb.forEach((m, j) => m.classList.toggle('on', j === i));
+      cap.textContent = '(그림) ' + nm[i] + ' — 진천읍 일원'; t0 = performance.now(); };
+    tb.forEach((t, i) => t.addEventListener('click', e => { e.stopPropagation(); set(i); }));
+    const f = now => { const on = sl.classList.contains('on'); if (on && !was) set(0); was = on;
+      if (on && !PRINT) { const p = (now - t0) / D; bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1) set((k + 1) % im.length); }
+      requestAnimationFrame(f); };
+    requestAnimationFrame(f);
   });
 
   /* ── live.js — 녹화 영상 자동 재생 · 로그 동기화 · 전후 비교 ── */

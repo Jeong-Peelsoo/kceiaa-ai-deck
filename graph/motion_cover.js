@@ -313,9 +313,10 @@ function groveDance(trees) {
   const SOLO = 2, so = trees[SOLO], NS = 'http://www.w3.org/2000/svg';   // 독무 — 뒷줄 가운데 소나무
   const xs = trees.map(p => p.x).sort((a, b) => a - b), xm = (xs[5] + xs[6]) / 2;
   const home = so.sway.nextSibling, svg = so.sway.parentNode;
-  const lamp = document.createElementNS(NS, 'ellipse');   // 독무 발밑 조명
-  lamp.setAttribute('fill', '#ffd84d'); lamp.setAttribute('opacity', '0'); svg.insertBefore(lamp, svg.firstChild);
-  const soloRig = createPineSolo(so, NS);
+  const xmas = window.createCoverChristmas ? window.createCoverChristmas({ trees, so, svg, sec: svg.parentNode, NS, B, NB }) : null;
+  const lamp = xmas ? null : document.createElementNS(NS, 'ellipse');   // 독무 발밑 조명
+  if (lamp) { lamp.setAttribute('fill', '#ffd84d'); lamp.setAttribute('opacity', '0'); svg.insertBefore(lamp, svg.firstChild); }
+  const soloRig = xmas ? null : createPineSolo(so, NS);
   const fr = v => v - Math.floor(v), sm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const snap = v => Math.sign(v) * Math.pow(Math.abs(v), .4);   // 꺾어 멈추는 맛 — 끝에서 오래 머문다
   const jump = (q, n, h) => { const f = fr(q / n); return 4 * h * f * (1 - f); };   // n 박마다 한 번 뛰어 박 위에 내려앉는다
@@ -360,17 +361,18 @@ function groveDance(trees) {
       if (SO) { sq = ph - B0 - SO[0] * NB; const len = (SO[1] - SO[0]) * NB;   // sq — 독무 시작부터의 박. 네 박 전에 나서고, 끝난 뒤 네 박에 걸쳐 돌아간다
         sp = sq < 0 ? sm((sq + 4) / 4) : sq < len ? 1 : 1 - sm((sq - len) / 4); }
     }
-    mode = m1; sp *= mix;
-    if ((sp > .3) !== front) { front = !front; svg.insertBefore(so.sway, front ? null : home); }   // 앞으로 나서면 맨 앞에 그린다
+    mode = m1; sp = xmas ? 0 : sp * mix;
+    if (!xmas && (sp > .3) !== front) { front = !front; svg.insertBefore(so.sway, front ? null : home); }   // 앞으로 나서면 맨 앞에 그린다
     const live = (m1 === 'calm' ? u : 0) + (m0 === 'calm' ? 1 - u : 0);   // 잔잔한 마디에서는 바람이 돌아온다
     const sLen = (SO ? SO[1] - SO[0] : 4) * NB;
+    const xmDim = xmas ? xmas.update(on && SO ? sq : -999, sLen, ph, env, shake, bass, mix, now) : 0;
     trees.forEach((p, n) => {
       const back = p.back ? .7 : 1, sgn = n % 2 ? 1 : -1;   // 뒷줄(먼 나무)은 작게
       const wind = sgn * (1.2 + (n % 3) * .4) * Math.sin(now * Math.PI / (2.4 + (n % 4) * .5) + n);
       const a = move(m0, p, n, ph, q + NB), b = move(m1, p, n, ph, q);
       let rot = wind * (1 - mix * .75 * (1 - live)) + mix * (a[0] + (b[0] - a[0]) * u + sgn * shake * .5);
       let hop = mix * (a[1] + (b[1] - a[1]) * u), S = 1, flip = 1, my = 0, hit = 1;
-      if (n === SOLO) {
+      if (!xmas && n === SOLO) {
         if (sp > .004) {
           const morph = sm(sp / .34);   // 0 ~ .34 사이에서 일반 소나무 → 의인화 춤꾼으로 부드럽게 깨어난다
           soloPose = soloRig.update(sq, sLen, NB, ph, env, shake, bass, sp, morph);
@@ -382,12 +384,14 @@ function groveDance(trees) {
           soloPose = null; soloRig.hide();
         }
         p.sway.setAttribute('opacity', (.5 + .5 * sp).toFixed(2)); lamp.setAttribute('opacity', (.62 * sp).toFixed(2));
+      } else if (xmas && (xmDim > 0 || dim)) {
+        p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .38 * xmDim)).toFixed(2));
       } else if (sp > 0 || dim) p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .48 * sp)).toFixed(2));   // 독무 동안 백댄서는 더 은은해져 독무 소나무의 팔다리 동작이 선명히 읽힌다
       const sy = 1 - mix * env * .05 * back * hit, sx = 1 + mix * env * .028 * back * hit, dx = mix * shake * 1.3 * back * hit;
       p.sway.setAttribute('transform', `translate(${(p.x + dx).toFixed(2)} ${(p.y + my - hop).toFixed(2)}) rotate(${rot.toFixed(3)}) scale(${(S * sx * flip).toFixed(4)} ${(S * sy).toFixed(4)}) translate(${(-p.x).toFixed(2)} ${(-p.y).toFixed(2)})`);
     });
-    dim = sp > 0;
-    squirrels(on && SO ? sq : -999, sLen, ph, env, mix, sp);
+    dim = xmas ? xmDim > 0 : sp > 0;
+    if (!xmas) squirrels(on && SO ? sq : -999, sLen, ph, env, mix, sp);
   };
 
   /* 절정의 무대 — 다람쥐 둘 · 쳇바퀴 네온 · 어두운 화면 · 스포트라이트(2026-11-29 사용자 지시, 같은 날 순서를 고침)
@@ -402,9 +406,9 @@ function groveDance(trees) {
      다람쥐(top, z-index 6) — 막보다 위라 어두워지지 않고, 서명 줄 · 로고 앞을 지나간다. 음악이 꺼지면 모두 걷힌다. 지구본이 없으면(WebGL 없음) 다람쥐는 무대에 남아 춘다. */
   const sec = svg.parentNode, mark = sec.querySelector('.sdgmark'), gcv = sec.querySelector('canvas.sdgglobe');
   const layer = z => { const e = document.createElementNS(NS, 'svg'); e.setAttribute('class', 'cv-grove'); e.setAttribute('aria-hidden', 'true'); e.style.zIndex = z; sec.appendChild(e); return e; };
-  const shade = layer(5), top = layer(6);
-  grove.extra = [shade, top];
-  const SQ = [-1, 1].map(side => createSquirrelRig(side, top, NS));
+  const shade = xmas ? null : layer(5), top = xmas ? null : layer(6);
+  grove.extra = xmas ? xmas.layers : [shade, top];
+  const SQ = xmas ? [] : [-1, 1].map(side => createSquirrelRig(side, top, NS));
   const lerp = (a, b, u) => a + (b - a) * u, PRE = 4 * NB;
   // 토이맨 · 킹터팅 칼군무 각도표 — [왼위팔, 왼아래팔, 오른위팔, 오른아래팔, 몸기울기, 머리x, 앉기] (0° = 아래, 음수 = 왼쪽, 양수 = 오른쪽, ±180° = 위)
   const TOY = [
@@ -578,7 +582,7 @@ function groveDance(trees) {
       s.render({ yaw, tilt, inv, spin, hipX, crouch, chestPop, hdx, hdy, hdTilt, laU, laE, raU, raE, lfx, lfy, rfx, rfy, tailWag, brow, env: env * mix, ph });
     });
   }
-  tick.state = () => ({ mix, mode, front, solo: soloPose });   // 점검용
+  tick.state = () => ({ mix, mode, front, solo: soloPose, xmas: xmas ? xmas.state() : null });   // 점검용
   return tick;
 }
 
