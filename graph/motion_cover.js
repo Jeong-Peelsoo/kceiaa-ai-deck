@@ -229,10 +229,11 @@ function grove(still) {
     ['fir', lx - .93 * w, by, 106, 0, 0, 3], ['pine', lx - 1.33 * w, by, 142, .1, 0, 4], ['pine', lx - 1.76 * w, by, 102, -.14, 0, 5], ['fir', lx - 2.12 * w, by, 72, 0, 0, 6]];
   const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const a in at) e.setAttribute(a, typeof at[a] === 'number' ? +at[a].toFixed(1) : at[a]); parent.appendChild(e); return e; };
   const bez = (p, t) => { const u = 1 - t; return [0, 1].map(i => u * u * u * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t * t * t * p[3][i]); };
+  const isXmasDeck = !!window.createCoverChristmas;
   const trees = T.map(([kind, x, y, H, lean, back, ord], n) => {
     let sd = 1 + n * 7919; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);   // 나무마다 고정된 무작위(늘 같은 숲)
     const sway = el('g', { class: 'tr', opacity: back ? .5 : 1 }, svg), g = el('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, sway);
-    const parts = { trunk: [], br: [], leaf: [], sway, treeG: g, x, y, ord, kind, back, H };
+    const parts = { trunk: [], br: [], leaf: [], snowAnchors: [], sway, treeG: g, x, y, ord, kind, back, H, lean };
     if (kind === 'pine') {
       const dir = lean > 0 ? 1 : -1;   // 줄기가 휘는 쪽
       const P = [[0, 0], [-dir * .10 * H, -.3 * H], [dir * .16 * H + lean * H * .4, -.58 * H], [lean * H, -.9 * H]];
@@ -247,6 +248,25 @@ function grove(still) {
         row(4, -.06, .32, .2, '#2e6e3c', .6);
         row(3, -.17, .24, .13, '#4c9f38', .45);
         row(2, -.24, .12, .06, '#8cc63f', .35);
+        parts.snowAnchors.push({ x: cx, y: cy - rx * .2, rx, kind: 'pine' });
+        if (isXmasDeck) {
+          // 소나무 솔잎 덩어리 위에 포근하게 쌓인 눈 이불 (은은한 하늘빛 그림자 + 뽀얀 흰 눈)
+          const sg = el('g', { class: 'tr-snow' }, p);
+          el('path', {
+            d: `M${(cx - rx * .76).toFixed(1)} ${(cy - rx * .11).toFixed(1)}Q${(cx - rx * .36).toFixed(1)} ${(cy - rx * .36).toFixed(1)} ${cx.toFixed(1)} ${(cy - rx * .30).toFixed(1)}`
+              + `Q${(cx + rx * .38).toFixed(1)} ${(cy - rx * .37).toFixed(1)} ${(cx + rx * .76).toFixed(1)} ${(cy - rx * .11).toFixed(1)}`
+              + `Q${(cx + rx * .42).toFixed(1)} ${(cy - rx * .04).toFixed(1)} ${cx.toFixed(1)} ${(cy - rx * .09).toFixed(1)}`
+              + `Q${(cx - rx * .42).toFixed(1)} ${(cy - rx * .04).toFixed(1)} ${(cx - rx * .76).toFixed(1)} ${(cy - rx * .11).toFixed(1)}Z`,
+            fill: '#dceeff', opacity: '.92'
+          }, sg);
+          el('path', {
+            d: `M${(cx - rx * .68).toFixed(1)} ${(cy - rx * .15).toFixed(1)}Q${(cx - rx * .32).toFixed(1)} ${(cy - rx * .39).toFixed(1)} ${cx.toFixed(1)} ${(cy - rx * .33).toFixed(1)}`
+              + `Q${(cx + rx * .34).toFixed(1)} ${(cy - rx * .40).toFixed(1)} ${(cx + rx * .68).toFixed(1)} ${(cy - rx * .15).toFixed(1)}`
+              + `Q${(cx + rx * .30).toFixed(1)} ${(cy - rx * .12).toFixed(1)} ${cx.toFixed(1)} ${(cy - rx * .16).toFixed(1)}`
+              + `Q${(cx - rx * .30).toFixed(1)} ${(cy - rx * .12).toFixed(1)} ${(cx - rx * .68).toFixed(1)} ${(cy - rx * .15).toFixed(1)}Z`,
+            fill: '#ffffff', opacity: '.96'
+          }, sg);
+        }
         parts.leaf.push(p);
       };
       [[.36, -dir], [.5, dir], [.64, -dir], [.77, dir]].forEach(([t, side], i) => {
@@ -261,9 +281,32 @@ function grove(still) {
       for (let i = 0; i < 6; i++) {   // 아래 층부터 — 폭은 좁아지고, 가장자리가 세 갈래로 처진 원뿔
         const yb = -H * (.16 + i * .13), ww = H * (.31 - i * .045), th = H * .25, q = ww / 3;
         const d = `M${-ww} ${yb}Q${-2 * q} ${yb - H * .05} ${-q} ${yb + H * .012}Q0 ${yb - H * .06} ${q} ${yb + H * .012}Q${2 * q} ${yb - H * .05} ${ww} ${yb}L0 ${yb - th}Z`;
-        parts.leaf.push(el('path', { d: d.replace(/-?\d+\.\d+/g, v => (+v).toFixed(1)), fill: i % 2 ? '#2a7049' : '#1d5a3c' }, g));
+        const tierG = isXmasDeck ? el('g', {}, g) : null;
+        const leafPath = el('path', { d: d.replace(/-?\d+\.\d+/g, v => (+v).toFixed(1)), fill: i % 2 ? '#2a7049' : '#1d5a3c' }, tierG || g);
+        parts.snowAnchors.push({ x: 0, y: yb - th * .52, rx: ww * .82, yb, ww, th, tier: i, kind: 'fir' });
+        if (isXmasDeck) {
+          // 잣나무 각 층 가지 끝과 경사면에 소복이 쌓인 눈
+          const sw = ww * .78, yt = yb - th, ym = yb - th * .44;
+          el('path', {
+            d: `M${(-sw).toFixed(1)} ${ym.toFixed(1)}L0 ${yt.toFixed(1)}L${sw.toFixed(1)} ${ym.toFixed(1)}`
+              + `Q${(sw * .55).toFixed(1)} ${(ym + th * .18).toFixed(1)} ${(sw * .22).toFixed(1)} ${(ym + th * .06).toFixed(1)}`
+              + `Q0 ${(ym + th * .20).toFixed(1)} ${(-sw * .22).toFixed(1)} ${(ym + th * .06).toFixed(1)}`
+              + `Q${(-sw * .55).toFixed(1)} ${(ym + th * .18).toFixed(1)} ${(-sw).toFixed(1)} ${ym.toFixed(1)}Z`,
+            fill: '#e6f3ff', opacity: '.92', class: 'tr-snow'
+          }, tierG);
+          el('path', {
+            d: `M${(-sw * .84).toFixed(1)} ${(ym - th * .06).toFixed(1)}L0 ${yt.toFixed(1)}L${(sw * .84).toFixed(1)} ${(ym - th * .06).toFixed(1)}`
+              + `Q${(sw * .40).toFixed(1)} ${(ym + th * .08).toFixed(1)} 0 ${(ym + th * .04).toFixed(1)}`
+              + `Q${(-sw * .40).toFixed(1)} ${(ym + th * .08).toFixed(1)} ${(-sw * .84).toFixed(1)} ${(ym - th * .06).toFixed(1)}Z`,
+            fill: '#ffffff', opacity: '.96', class: 'tr-snow'
+          }, tierG);
+          parts.leaf.push(tierG);
+        } else {
+          parts.leaf.push(leafPath);
+        }
       }
-      parts.leaf.push(el('path', { d: `M0 ${(-.97 * H).toFixed(1)}l${(-H * .05).toFixed(1)} ${(H * .14).toFixed(1)}h${(H * .1).toFixed(1)}Z`, fill: '#3c8a52' }, g));   // 꼭대기 순
+      const tip = el('path', { d: `M0 ${(-.97 * H).toFixed(1)}l${(-H * .05).toFixed(1)} ${(H * .14).toFixed(1)}h${(H * .1).toFixed(1)}Z`, fill: '#3c8a52' }, g);   // 꼭대기 순
+      parts.leaf.push(tip);
     }
     return parts;
   });
@@ -343,17 +386,22 @@ function groveDance(trees) {
   };
   let mix = 0, bi = 0, ki = 0, last = -1, kT = -9, kS = 0, front = false, mode = 'calm', dim = false, soloPose = null;
   const tick = () => {
-    const now = performance.now() / 1000, bg = window.__coverBgm;
+    const now = performance.now() / 1000, bg = window.__coverBgm, ca = window.__coverAudio;
+    const carolOn = !!(ca && ca.isCarol && ca.isCarol());
     const on = !!(B && bg && !bg.paused && bg.volume > .01);
     mix += ((on ? 1 : 0) - mix) * .05;
-    let ph = 0, env = 0, shake = 0, bass = 0, q = 0, m1 = 'calm', m0 = 'calm', u = 1, sp = 0, sq = 0;
+    let ph = 0, env = 0, shake = 0, bass = 0, q = 0, m1 = 'calm', m0 = 'calm', u = 1, sp = 0, sq = 0, kickHit = 0;
     if (on) {
       const t = bg.currentTime;
       if (t < last) { bi = 0; ki = 0; kT = -9; }   // 되풀이 · 되감기
       last = t;
       while (bi < beats.length - 1 && beats[bi + 1] <= t) bi++;
       ph = bi + (t - beats[bi]) / ((beats[bi + 1] || beats[bi] + per0) - beats[bi]);   // 박 수(소수)
-      while (ki < kicks.length && kicks[ki][0] <= t) { kT = kicks[ki][0]; kS = kicks[ki][1]; ki++; }
+      while (ki < kicks.length && kicks[ki][0] <= t) {
+        kT = kicks[ki][0]; kS = kicks[ki][1];
+        if (t - kT < .28) kickHit = Math.max(kickHit, kS);
+        ki++;
+      }
       const dt = t - kT;
       if (dt < 1) { env = (.45 + .55 * kS) * Math.exp(-dt / .13); shake = env * Math.sin(2 * Math.PI * 13 * dt); }
       if (B.lo && B.fps) { const li = Math.min((B.lo.length >> 1) - 1, Math.max(0, (t * B.fps) | 0)); bass = (+B.lo.slice(li * 2, li * 2 + 2)) / 99; }
@@ -361,17 +409,30 @@ function groveDance(trees) {
       if (SO) { sq = ph - B0 - SO[0] * NB; const len = (SO[1] - SO[0]) * NB;   // sq — 독무 시작부터의 박. 네 박 전에 나서고, 끝난 뒤 네 박에 걸쳐 돌아간다
         sp = sq < 0 ? sm((sq + 4) / 4) : sq < len ? 1 : 1 - sm((sq - len) / 4); }
     }
-    mode = m1; sp = xmas ? 0 : sp * mix;
+    mode = carolOn ? 'carol' : m1; sp = xmas ? 0 : sp * mix;
     if (!xmas && (sp > .3) !== front) { front = !front; svg.insertBefore(so.sway, front ? null : home); }   // 앞으로 나서면 맨 앞에 그린다
     const live = (m1 === 'calm' ? u : 0) + (m0 === 'calm' ? 1 - u : 0);   // 잔잔한 마디에서는 바람이 돌아온다
     const sLen = (SO ? SO[1] - SO[0] : 4) * NB;
-    const xmDim = xmas ? xmas.update(on && SO ? sq : -999, sLen, ph, env, shake, bass, mix, now) : 0;
+    if (xmas && kickHit > .15 && xmas.onBassKick) xmas.onBassKick(kickHit);
+    const xmRes = xmas ? xmas.update(on && SO ? sq : -999, sLen, ph, env, shake, bass, mix, now) : 0;
+    const xmDim = typeof xmRes === 'object' ? (xmRes.dim || 0) : xmRes;
+    const xmGrow = typeof xmRes === 'object' ? (xmRes.treeGrow || 0) : 0;
+    const xmLift = typeof xmRes === 'object' ? !!xmRes.liftTrees : false;
+    if (xmas) svg.style.zIndex = xmLift ? '6' : '';
     trees.forEach((p, n) => {
       const back = p.back ? .7 : 1, sgn = n % 2 ? 1 : -1;   // 뒷줄(먼 나무)은 작게
       const wind = sgn * (1.2 + (n % 3) * .4) * Math.sin(now * Math.PI / (2.4 + (n % 4) * .5) + n);
       const a = move(m0, p, n, ph, q + NB), b = move(m1, p, n, ph, q);
       let rot = wind * (1 - mix * .75 * (1 - live)) + mix * (a[0] + (b[0] - a[0]) * u + sgn * shake * .5);
       let hop = mix * (a[1] + (b[1] - a[1]) * u), S = 1, flip = 1, my = 0, hit = 1;
+      if (xmGrow > .001) {
+        // 캐럴 피날레 — 소나무 · 잣나무가 더 크고 웅장한 크리스마스 트리로 자라며 잔잔한 겨울 바람에 살랑인다
+        const growScale = p.back ? .32 : (p.kind === 'fir' ? .52 : .44);
+        S = 1 + xmGrow * growScale;
+        rot = wind * .65 * xmGrow + rot * (1 - xmGrow);
+        hop *= 1 - xmGrow;
+        hit *= 1 - xmGrow;
+      }
       if (!xmas && n === SOLO) {
         if (sp > .004) {
           const morph = sm(sp / .34);   // 0 ~ .34 사이에서 일반 소나무 → 의인화 춤꾼으로 부드럽게 깨어난다
@@ -384,13 +445,15 @@ function groveDance(trees) {
           soloPose = null; soloRig.hide();
         }
         p.sway.setAttribute('opacity', (.5 + .5 * sp).toFixed(2)); lamp.setAttribute('opacity', (.62 * sp).toFixed(2));
-      } else if (xmas && (xmDim > 0 || dim)) {
-        p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .38 * xmDim)).toFixed(2));
+      } else if (xmas && (xmDim > 0 || xmGrow > 0 || dim)) {
+        const baseOp = p.back ? (.5 + .30 * xmGrow) : 1;
+        const dimAmt = xmDim * (1 - xmGrow);
+        p.sway.setAttribute('opacity', (baseOp * (1 - .38 * dimAmt)).toFixed(2));
       } else if (sp > 0 || dim) p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .48 * sp)).toFixed(2));   // 독무 동안 백댄서는 더 은은해져 독무 소나무의 팔다리 동작이 선명히 읽힌다
       const sy = 1 - mix * env * .05 * back * hit, sx = 1 + mix * env * .028 * back * hit, dx = mix * shake * 1.3 * back * hit;
       p.sway.setAttribute('transform', `translate(${(p.x + dx).toFixed(2)} ${(p.y + my - hop).toFixed(2)}) rotate(${rot.toFixed(3)}) scale(${(S * sx * flip).toFixed(4)} ${(S * sy).toFixed(4)}) translate(${(-p.x).toFixed(2)} ${(-p.y).toFixed(2)})`);
     });
-    dim = xmas ? xmDim > 0 : sp > 0;
+    dim = xmas ? (xmDim > 0 || xmGrow > 0) : sp > 0;
     if (!xmas) squirrels(on && SO ? sq : -999, sLen, ph, env, mix, sp);
   };
 

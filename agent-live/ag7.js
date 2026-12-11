@@ -198,12 +198,20 @@
     stopBox.addEventListener('change', () => { if (!stopBox.checked) P.stopAt = null; else P.stopAt = ch[P.cur + 1] ? ch[P.cur + 1].t : null; });
     ctl.addEventListener('click', e => e.stopPropagation());
     let drag = false;
+    const IDLE_MS = 800;
+    P.wake = () => {
+      sl.classList.add('awake');
+      clearTimeout(P.idleT);
+      P.idleT = setTimeout(() => { if (!drag) sl.classList.remove('awake'); }, IDLE_MS);
+    };
+    P.sleep = () => { clearTimeout(P.idleT); sl.classList.remove('awake'); };
     const seek = e => { const r = tl.getBoundingClientRect(); const p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       v.currentTime = p * (v.duration || 0); const k = idxAt(v.currentTime); P.stopAt = stopBox.checked && ch[k + 1] ? ch[k + 1].t : null; P.waiting = false; P.ui(); };
-    tl.addEventListener('pointerdown', e => { drag = true; tl.setPointerCapture(e.pointerId); seek(e); });
-    tl.addEventListener('pointermove', e => { if (drag) seek(e); });
-    tl.addEventListener('pointerup', () => { drag = false; });
-    let idle; sl.addEventListener('mousemove', () => { sl.classList.add('awake'); clearTimeout(idle); idle = setTimeout(() => sl.classList.remove('awake'), 2200); });
+    tl.addEventListener('pointerdown', e => { drag = true; tl.setPointerCapture(e.pointerId); P.wake(); seek(e); });
+    tl.addEventListener('pointermove', e => { if (drag) { P.wake(); seek(e); } });
+    tl.addEventListener('pointerup', () => { drag = false; P.wake(); });
+    ['mousemove', 'pointerdown', 'wheel'].forEach(ev => sl.addEventListener(ev, P.wake, { passive: true }));
+    sl.addEventListener('mouseleave', () => { if (!drag) P.sleep(); });
   });
   function playChapter(P, i){
     const { v, ch } = P; i = Math.max(0, Math.min(ch.length - 1, i));
@@ -248,10 +256,10 @@
     document.body.classList.toggle('ag7-video', players.some(P => P.it.h.classList.contains('on')));
     players.forEach(P => {
       const vis = P.it.h.classList.contains('on');
-      if (vis && !P.live) { P.live = true; if (PRINT) return;
+      if (vis && !P.live) { P.live = true; P.sleep(); if (PRINT) return;
         const i = P.jumpTo || 0; P.jumpTo = null;
         setTimeout(() => { if (P.it.h.classList.contains('on')) playChapter(P, i); }, 500); }
-      else if (!vis && P.live) { P.live = false; P.v.pause(); P.waiting = false; clearTimeout(P.autoT); if (P.au) { P.au.pause(); P.audioDone = true; P.nk = -1; } }
+      else if (!vis && P.live) { P.live = false; P.sleep(); P.v.pause(); P.waiting = false; clearTimeout(P.autoT); if (P.au) { P.au.pause(); P.audioDone = true; P.nk = -1; } }
     });
   }
 
@@ -274,6 +282,7 @@
     const it = curItem(); if (!it) return;
     const k = e.key.toLowerCase(), P = players.find(p => p.it === it);
     if (P) {
+      P.wake();
       if (k === 'k') { toggle(P); e.preventDefault(); }
       else if (k === 'j') { P.v.currentTime = Math.max(0, P.v.currentTime - 5); P.waiting = false; e.preventDefault(); }
       else if (k === 'l') { P.v.currentTime = Math.min(P.v.duration || 0, P.v.currentTime + 5); P.waiting = false; e.preventDefault(); }

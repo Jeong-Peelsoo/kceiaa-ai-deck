@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 활용 환경영향평가 자동화 시스템</title>
+<!-- scripts/build_auto_team.py 산출 — 손으로 고치지 말 것. 원본 ppt/ppt-건화ai-tft-20261208/발표덱/건화AI-TFT_지반과대기.html 2쪽 -->
+<link rel="stylesheet" href="assets/css/kh-deck.css">
+<style>
+  /* 2쪽 참여자 — 소용돌이 · 룰렛 · 홀로그램 시연 무대(2026-12-03, assets/js/kh-team-orbit.js). 다음 키를 누르면 명단 위로 켜진다 */
+  .thx { position: absolute; inset: 0; z-index: 20; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .35s ease, visibility 0s .35s; }
+  .thx.on { visibility: visible; opacity: 1; transition: none; }
+  .thx > * { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  .thx-bg { background: radial-gradient(ellipse at 50% 72%, #0b2348 0%, #050d22 48%, #02050f 100%); opacity: 0; }
+  .thx.on .thx-bg { animation: thxBg 1.1s .25s ease both; } .thx.on.fast .thx-bg { animation-duration: .01s; animation-delay: 0s; }
+  @keyframes thxBg { to { opacity: 1; } }
+  .thx-scan { background: repeating-linear-gradient(0deg, rgba(120,210,255,.05) 0 1px, transparent 1px 4px); opacity: 0; }
+  .thx.on .thx-scan { animation: thxBg 1s 1.4s ease both; }
+  .slide.team.thx-on .dept:first-child > * { opacity: 0; transition: opacity .12s; }
+  body.overview .thx, .print-mode .thx, body.presenter .thx { display: none; }
+  @media print { .thx { display: none; } }
+
+  /* ---------- 참여자(TEAM) — 표지 다음 쪽(2026-11-19 사용자 지시 — 참여자 리스트 한 쪽, 환경평가부 → 지반터널부, 부서 안은 직급순).
+     머리(브랜드 · 큰 제목 · 가로선 · 오른쪽 위 지구)는 목차(INDEX)와 같은 틀(data-layout="index")을 그대로 쓰고, 본문은 목차 단의 색 띠 · 글자 위계를 따랐다 */
+  .slide.team .team-kr { position: absolute; left: 470px; top: 150px; font-family: var(--f-sans); font-weight: 700; font-size: 34px; letter-spacing: -.4px; color: #6b7385; }
+  .slide.team .team-kr b { color: var(--navy-700); font-weight: 800; }
+  .slide.team .depts { position: absolute; left: 129px; right: 129px; top: 330px; bottom: 80px; display: flex; gap: 0; }
+  .slide.team .dept { position: relative; flex: var(--n) 1 0; display: flex; flex-direction: column; padding: 34px 48px 0; border-left: 1px solid #e3e7ee; }
+  .slide.team .dept:first-child { padding-left: 0; border-left: 0; } .slide.team .dept:last-child { padding-right: 0; }
+  .slide.team .dept::after { content: ""; position: absolute; top: 0; left: 48px; right: 48px; height: 6px; border-radius: 3px; background: var(--tc); }
+  .slide.team .dept:first-child::after { left: 0; } .slide.team .dept:last-child::after { right: 0; }
+  .slide.team .dept:nth-child(1) { --tc: var(--sky-deep); } .slide.team .dept:nth-child(2) { --tc: var(--teal); }
+  .slide.team .dh { display: flex; align-items: baseline; gap: 18px; }
+  .slide.team .dh b { font-family: var(--f-display); font-weight: 800; font-size: 46px; letter-spacing: -1px; color: var(--slate); }
+  .slide.team .dh span { font-family: var(--f-sans); font-weight: 700; font-size: 24px; letter-spacing: 1px; color: var(--tc); }
+  .slide.team .mem { margin: 30px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: 80px; column-gap: 22px; row-gap: 12px; }
+  .slide.team .mem li { display: flex; align-items: center; gap: 16px; padding: 0 24px; border-radius: 12px; background: #f3f6fb; border-left: 6px solid var(--tc); }
+  .slide.team .mem li.lead { grid-column: 1 / -1; }
+  .slide.team .mem li b { font-family: var(--f-display); font-weight: 800; font-size: 34px; letter-spacing: 1px; color: var(--slate); white-space: nowrap; }
+  .slide.team .mem li span { font-family: var(--f-sans); font-weight: 600; font-size: 25px; color: #5a6275; white-space: nowrap; }
+
+  /* 웨비나 덱 영상 층 안에서 — 쪽 번호를 감추고, 맺음 뒤 빈 장은 무대 끝 색(2026-12-11) */
+  .chrome-page { display: none !important; }
+  .slide.auto-end { background: #02050f; }
+</style>
+</head>
+<body>
+<main class="deck">
+
+  <section class="slide team" data-layout="index" data-title="TEAM">
+    <img class="index-corner" src="assets/img/index-globe.jpg" alt="" style="left: auto; right: 64px; top: 4px; width: auto; height: 250px; object-fit: contain">
+    <div class="depts"><div class="dept" style="--n:2; --cols:2"><div class="dh"><b>환경평가부</b></div><ul class="mem" data-stagger="45" data-stagger-start="300"><li class="lead"><b>정필수</b><span>상무</span></li><li><b>김권용</b><span>이사</span></li><li><b>김규태</b><span>부장</span></li><li><b>박병준</b><span>부장</span></li><li><b>김승하</b><span>차장</span></li><li><b>노태균</b><span>과장</span></li><li><b>홍승완</b><span>과장</span></li><li><b>권혁준</b><span>대리</span></li><li><b>김지현</b><span>대리</span></li><li><b>고병건</b><span>사원</span></li><li><b>김지성</b><span>사원</span></li></ul></div><div class="dept" style="--n:1; --cols:1"><div class="dh"><b>지반터널부</b></div><ul class="mem" data-stagger="45" data-stagger-start="300"><li><b>김대호</b><span>이사</span></li><li><b>송주상</b><span>과장</span></li><li><b>윤정민</b><span>사원</span></li></ul></div></div>
+    <i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i>   <!-- 단계 여덟 — 룰렛 · 프로그램 여섯 · 맺음(kh-team-orbit.js 가 data-step-now 를 읽는다) -->
+    <aside class="notes">참여자 — 환경평가부 → 지반터널부, 부서 안은 직급순(2026-11-19 사용자 지시). 명단은 참여자소개넣기/참여자.txt. 다음 키 1 — 이름 소용돌이 → 룰렛 · 홀로그램 로봇이 여는 말(약 6초). 이때부터 배경음악 · 나레이션(여성 · 남성 교대)과 함께 여섯 프로그램이 스스로 이어진다(약 2분). 다음 키는 바로 다음 프로그램, 이전 키는 되돌아가며 자동 진행을 멈춘다. 2 EcoFlow AI(a 지역개황도면 → b 개념도 → c 보고서 이어서) · 3 강우예측서비스 · 4 BuildingBaseMap · 5 소음 · 진동 · 6 조사이행검증 · 7 도면 작성 지원. 8 맺음 — 전신 로봇이 맺는 말을 하고 사라지면 SDGs 지구가 커져 룰렛 위에서 돈다(약 22초). 그다음 키를 누르면 지구가 홀로그램 모래바람으로 흩어지면서 3쪽으로 넘어간다(약 3초. 한 번 더 누르면 바로 넘어간다). 창 안의 화면은 실제 프로그램을 진천읍 자료로 돌려 찍은 것이다. 소음 시나리오 420개는 102 CUDA 엔진 계산값이다. 사업지구 · 소음 교통량 · 조사 기록 · EcoFlow 조회와 답변 흐름은 시연용이다.</aside>
+  </section>
+
+  <section class="slide auto-end" data-layout="closing"></section>
+
+</main>
+<script src="assets/js/kh-icons.js"></script>
+<script src="assets/js/kh-deck.js?v=20261203z"></script>
+<script src="assets/js/orbit_screens.js?v=20261203g"></script>
+<script src="assets/js/orbit_sweep.js?v=20261203g"></script>
+<script src="assets/js/kh-team-orbit-demos.js?v=20261204a"></script>
+<script src="자동화나레이션/narr.js?v=20261206a"></script>
+<script src="assets/js/kh-team-narr.js?v=20261205a"></script>
+<script src="assets/js/kh-team-orbit.js?v=20261205c"></script>
+<script>
+  /* 웨비나 덱(정필수-EIA-AI동향_웨비나.html) 영상 층과의 연결 — scripts/build_auto_team.py 가 덧붙인다(2026-12-11).
+     { film:'wake' } — 층이 열렸다: 명단이면 1단계(이름 소용돌이)로. { film:'fade' | 'stop' } — 닫힌다: 말 · 배경음악을 물린다.
+     맺음 뒤 빈 장에 닿으면(원본의 모래바람 퇴장이 끝남) 닫고 다음 장으로, Esc 는 닫기만.
+     ⚠ 웨비나 덱은 11쪽에서 이 덱을 숨은 채 미리 받는다. 원본 엔진(kh-deck.js)은 시작할 때 window.focus() 를 불러 포커스를 가져가므로,
+       그대로 두면 발표자가 11쪽에서 누른 다음 키를 숨은 이 덱이 받아 보이지 않는 곳에서 시연 · 소리가 시작된다(2026-12-11 점검에서 확인).
+       층이 열리기(wake) 전에는 포커스를 가져가지 않고 키도 받지 않는다 */
+  (() => {
+    const framed = parent !== window;
+    const post = m => { try { if (framed) parent.postMessage(m, "*"); } catch (e) {} };
+    let opened = !framed;
+    if (framed) { const rf = window.focus.bind(window); window.focus = () => { if (opened) rf(); }; }
+    const end = document.querySelector(".slide.auto-end");
+    let sent = false;
+    new MutationObserver(() => { if (!sent && end.classList.contains("is-active")) { sent = true; post({ deck: "film-close", soft: true, next: true }); } })
+      .observe(end, { attributes: true, attributeFilter: ["class"] });
+    addEventListener("message", e => {
+      const d = e.data; if (!d || typeof d !== "object" || e.source !== parent) return;
+      if (d.film === "wake") { opened = true; if (window.KHDeck && KHDeck.index === 0 && window.KHTeam && KHTeam.step === 0) KHDeck.next(); }
+      if (d.film === "fade" || d.film === "stop") { opened = false; if (window.KHTeamNarr && window.KHTeam) KHTeamNarr.enter(0, KHTeam.step); }
+    });
+    addEventListener("keydown", e => {
+      if (!opened) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 숨은 채 받은 키는 버린다
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); post({ deck: "film-close" }); }
+    }, true);
+  })();
+</script>
+</body>
+</html>

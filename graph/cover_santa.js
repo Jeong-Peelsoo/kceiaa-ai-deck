@@ -61,6 +61,7 @@
 
     const po = el('g', {}, g);
     const limbBack = el('g', {}, po);
+    const legsG = el('g', {}, po);
     const bodyG = el('g', {}, po);
     const headG = el('g', {}, po);
     const limbFront = el('g', {}, po);
@@ -72,9 +73,9 @@
       fill: i % 3 === 0 ? '#fff3a8' : i % 2 ? '#ffffff' : '#9ee8ff', opacity: '0'
     }, fxG));
 
-    // 다리 (빨간 바지 + 흰 털 발목 + 검정 겨울 부츠)
+    // 다리 (빨간 바지 + 흰 털 발목 + 검정 겨울 부츠 — 항상 외투(bodyG) 안쪽(legsG)에서 나오도록 배치)
     const mkLeg = sgn => {
-      const lg = el('g', {}, limbFront);
+      const lg = el('g', {}, legsG);
       const lo = el('path', { fill: 'none', stroke: '#4c070c', 'stroke-width': '15.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lg);
       const lm = el('path', { fill: 'none', stroke: 'url(#xmRedLimb)', 'stroke-width': '12.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lg);
       const cuff = el('ellipse', { rx: '7.4', ry: '3.8', fill: 'url(#xmFur)', stroke: '#cfdbe8', 'stroke-width': '.9' }, lg);
@@ -163,11 +164,13 @@
         spinRing2.setAttribute('opacity', '0');
       }
 
-      // 앞뒤 깊이 정렬
-      [legL, legR].forEach(lg => {
-        const wf = lg.sgn * sy >= -.1;
-        if (wf !== lg.front) { lg.front = wf; (wf ? limbFront : limbBack).appendChild(lg.g); }
-      });
+      // 앞뒤 깊이 정렬 — 두 다리는 항상 외투(bodyG) 뒤(legsG)에 두어 상의 외투 밖으로 삐져나오지 않게 하고,
+      // 두 다리끼리의 앞뒤만 yaw 에 맞춰 정렬한다.
+      if (sy >= 0) {
+        if (legsG.lastChild !== legR.g) legsG.appendChild(legR.g);
+      } else {
+        if (legsG.lastChild !== legL.g) legsG.appendChild(legL.g);
+      }
       [armL, armR].forEach(ag => {
         const wf = ag.sgn * sy >= -.08;
         if (wf !== ag.front) { ag.front = wf; (wf ? limbFront : limbBack).appendChild(ag.g); }
@@ -178,11 +181,11 @@
       const drawLeg = (lg, fx0, fy0) => {
         lg.g.setAttribute('display', showLegs ? '' : 'none');
         if (!showLegs) return;
-        const ox = bx + lg.sgn * 10.2 * cy, oy = by + 16;
+        const ox = bx + lg.sgn * 9.0 * cy, oy = by + 18.5;
         const fx = fx0 * (Math.abs(cy) * .68 + .32) + sy * (Math.abs(cy) < .4 ? fx0 * .45 : 0);
         const fy = fy0 - 5.5;
-        const bend = Math.abs(sy) > .38 ? -Math.sign(sy) * .78 : lg.sgn * .46;
-        const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 19.5, 19.5, bend);
+        const bend = Math.abs(sy) > .38 ? -Math.sign(sy) * .68 : -lg.sgn * .26;
+        const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 18.5, 18.5, bend);
         const d = `M${ox.toFixed(1)} ${oy.toFixed(1)}L${kx.toFixed(1)} ${ky.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
         lg.lo.setAttribute('d', d); lg.lm.setAttribute('d', d);
         lg.cuff.setAttribute('cx', ex.toFixed(1)); lg.cuff.setAttribute('cy', (ey - 4.2).toFixed(1));
@@ -633,13 +636,664 @@
     return { g, shd, body, seatSlot };
   }
 
+  /* ── 겨울왕국 얼음의 성 리그 (왼쪽 화면을 채우는 거대한 수정 궁전 · 아래에서 위로 천천히 결정화) ── */
+  function createIceCastleRig(parent, NS, onAuroraSfx) {
+    const el = (t, a, p) => svgEl(NS, t, a, p);
+    const root = el('g', { class: 'xm-ice-castle', opacity: '0' }, parent);
+
+    // 전용 그라데이션 · 클립패스 · 글로우 정의
+    const defs = el('defs', {}, root);
+    const tmp = document.createElementNS(NS, 'svg');
+    tmp.innerHTML = `<defs>
+      <linearGradient id="icFaceBright" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f2fcff" stop-opacity=".95"/><stop offset="48%" stop-color="#a8e8ff" stop-opacity=".86"/><stop offset="100%" stop-color="#58b8f0" stop-opacity=".82"/>
+      </linearGradient>
+      <linearGradient id="icFaceMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c9f3ff" stop-opacity=".88"/><stop offset="52%" stop-color="#6cc8f5" stop-opacity=".80"/><stop offset="100%" stop-color="#2c7ec4" stop-opacity=".84"/>
+      </linearGradient>
+      <linearGradient id="icFaceDark" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#69bdf0" stop-opacity=".86"/><stop offset="55%" stop-color="#2d7cc2" stop-opacity=".88"/><stop offset="100%" stop-color="#143e78" stop-opacity=".92"/>
+      </linearGradient>
+      <linearGradient id="icSpire" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#eefbff" stop-opacity=".96"/><stop offset="45%" stop-color="#8adfff" stop-opacity=".88"/><stop offset="100%" stop-color="#2d7cc4" stop-opacity=".88"/>
+      </linearGradient>
+      <linearGradient id="icStair" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#e8fbff" stop-opacity=".94"/><stop offset="55%" stop-color="#88ddff" stop-opacity=".84"/><stop offset="100%" stop-color="#3c96db" stop-opacity=".86"/>
+      </linearGradient>
+      <linearGradient id="icWinGlow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity=".98"/><stop offset="45%" stop-color="#bff6ff" stop-opacity=".92"/><stop offset="100%" stop-color="#5cd6ff" stop-opacity=".75"/>
+      </linearGradient>
+      <linearGradient id="icAurora1" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0%" stop-color="#5ef2e6" stop-opacity="0"/><stop offset="35%" stop-color="#7ceeff" stop-opacity=".42"/><stop offset="68%" stop-color="#a890ff" stop-opacity=".34"/><stop offset="100%" stop-color="#7ceeff" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="icAurora2" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#7ef9d6" stop-opacity="0"/><stop offset="40%" stop-color="#84e8ff" stop-opacity=".36"/><stop offset="75%" stop-color="#6ea8ff" stop-opacity=".28"/><stop offset="100%" stop-color="#a890ff" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="icBackHalo" cx="50%" cy="56%" r="52%">
+        <stop offset="0%" stop-color="#9cf0ff" stop-opacity=".52"/><stop offset="52%" stop-color="#48a8f0" stop-opacity=".22"/><stop offset="100%" stop-color="#2060b0" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="icFrostMist" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#e8faff" stop-opacity=".85"/><stop offset="55%" stop-color="#9ee6ff" stop-opacity=".38"/><stop offset="100%" stop-color="#78d4ff" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="icGlowBlur" filterUnits="userSpaceOnUse" x="-40" y="-40" width="900" height="960">
+        <feGaussianBlur stdDeviation="16"/>
+      </filter>
+      <clipPath id="icClipBase"><rect class="ic-clip-base" x="0" y="880" width="840" height="0"/></clipPath>
+      <clipPath id="icClipWings"><rect class="ic-clip-wings" x="0" y="880" width="840" height="0"/></clipPath>
+      <clipPath id="icClipCenter"><rect class="ic-clip-center" x="0" y="880" width="840" height="0"/></clipPath>
+    </defs>`;
+    while (tmp.firstChild.firstChild) defs.appendChild(tmp.firstChild.firstChild);
+
+    const clipBaseR = defs.querySelector('.ic-clip-base');
+    const clipWingsR = defs.querySelector('.ic-clip-wings');
+    const clipCenterR = defs.querySelector('.ic-clip-center');
+
+    // 1. 오로라 & 신비로운 얼음 후광 (성 뒤쪽)
+    const auroraG = el('g', { opacity: '0', filter: 'url(#icGlowBlur)' }, root);
+    el('ellipse', { cx: '345', cy: '490', rx: '355', ry: '380', fill: 'url(#icBackHalo)' }, auroraG);
+    const aur1 = el('path', { d: 'M-20 420Q140 160 320 220T720 90L760 220Q540 360 340 310T20 520Z', fill: 'url(#icAurora1)' }, auroraG);
+    const aur2 = el('path', { d: 'M-10 270Q180 80 390 150T740 190L720 310Q480 260 320 240T10 380Z', fill: 'url(#icAurora2)' }, auroraG);
+
+    // 헬퍼: 입체 다면체 얼음 첨탑 (왼쪽 밝은 면 + 오른쪽 어두운 면 + 빛나는 모서리)
+    const addSpire = (parentG, cx, baseY, topY, halfW, withFinial) => {
+      const g = el('g', {}, parentG);
+      const midY = baseY - (baseY - topY) * .42;
+      el('polygon', {
+        points: `${(cx - halfW).toFixed(1)},${baseY.toFixed(1)} ${(cx - halfW * .62).toFixed(1)},${midY.toFixed(1)} ${cx.toFixed(1)},${topY.toFixed(1)} ${cx.toFixed(1)},${baseY.toFixed(1)}`,
+        fill: 'url(#icFaceBright)', stroke: '#e8fbff', 'stroke-width': '1.1', 'stroke-linejoin': 'round'
+      }, g);
+      el('polygon', {
+        points: `${cx.toFixed(1)},${baseY.toFixed(1)} ${cx.toFixed(1)},${topY.toFixed(1)} ${(cx + halfW * .62).toFixed(1)},${midY.toFixed(1)} ${(cx + halfW).toFixed(1)},${baseY.toFixed(1)}`,
+        fill: 'url(#icFaceDark)', stroke: '#9ce2ff', 'stroke-width': '.95', 'stroke-linejoin': 'round'
+      }, g);
+      el('line', { x1: cx.toFixed(1), y1: topY.toFixed(1), x2: cx.toFixed(1), y2: baseY.toFixed(1), stroke: '#ffffff', 'stroke-width': '1.6', opacity: '.85' }, g);
+      el('path', {
+        d: `M${(cx - halfW * .62).toFixed(1)} ${midY.toFixed(1)}L${cx.toFixed(1)} ${(midY + halfW * .48).toFixed(1)}L${(cx + halfW * .62).toFixed(1)} ${midY.toFixed(1)}`,
+        fill: 'none', stroke: '#e2f9ff', 'stroke-width': '1.1', opacity: '.72'
+      }, g);
+      if (withFinial) {
+        el('path', {
+          d: `M${cx.toFixed(1)} ${(topY - 26).toFixed(1)}L${(cx + 4.5).toFixed(1)} ${(topY - 6).toFixed(1)}L${cx.toFixed(1)} ${(topY + 4).toFixed(1)}L${(cx - 4.5).toFixed(1)} ${(topY - 6).toFixed(1)}Z`,
+          fill: '#ffffff', stroke: '#9beeff', 'stroke-width': '1.0'
+        }, g);
+      }
+      return g;
+    };
+
+    // 헬퍼: 고딕 뾰족 아치 얼음 창문
+    const addLancet = (parentG, cx, topY, w, h) => {
+      const hw = w / 2, by = topY + h, shoulder = topY + h * .28;
+      const d = `M${(cx - hw).toFixed(1)} ${by.toFixed(1)}V${shoulder.toFixed(1)}Q${(cx - hw).toFixed(1)} ${(topY + h * .08).toFixed(1)} ${cx.toFixed(1)} ${topY.toFixed(1)}Q${(cx + hw).toFixed(1)} ${(topY + h * .08).toFixed(1)} ${(cx + hw).toFixed(1)} ${shoulder.toFixed(1)}V${by.toFixed(1)}Z`;
+      el('path', { d, fill: 'url(#icWinGlow)', stroke: '#e8fbff', 'stroke-width': '1.2' }, parentG);
+      el('path', { d: `M${cx.toFixed(1)} ${(topY + 4).toFixed(1)}V${by.toFixed(1)}M${(cx - hw).toFixed(1)} ${(topY + h * .55).toFixed(1)}L${cx.toFixed(1)} ${(topY + h * .35).toFixed(1)}L${(cx + hw).toFixed(1)} ${(topY + h * .55).toFixed(1)}`, fill: 'none', stroke: '#7cd8ff', 'stroke-width': '.9', opacity: '.75' }, parentG);
+    };
+
+    // 헬퍼: 6각 눈결정 장미창 / 꼭대기 별
+    const addSnowStar = (parentG, cx, cy, R, strokeW) => {
+      const g = el('g', {}, parentG);
+      el('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: (R * 1.45).toFixed(1), fill: 'url(#icFrostMist)', opacity: '.85' }, g);
+      let d = '';
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+        const x1 = cx + ca * R, y1 = cy + sa * R;
+        d += `M${cx.toFixed(1)} ${cy.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`;
+        const bx = cx + ca * R * .56, by = cy + sa * R * .56;
+        d += `M${bx.toFixed(1)} ${by.toFixed(1)}L${(bx + Math.cos(a + .65) * R * .34).toFixed(1)} ${(by + Math.sin(a + .65) * R * .34).toFixed(1)}`;
+        d += `M${bx.toFixed(1)} ${by.toFixed(1)}L${(bx + Math.cos(a - .65) * R * .34).toFixed(1)} ${(by + Math.sin(a - .65) * R * .34).toFixed(1)}`;
+      }
+      el('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': strokeW.toFixed(1), 'stroke-linecap': 'round' }, g);
+      el('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: (R * .24).toFixed(1), fill: '#ffffff', stroke: '#8ceaff', 'stroke-width': '1.1' }, g);
+      return g;
+    };
+
+    // ── 2. 성 바깥 날개 · 수정 갈비뼈 아치 · 좌우 쌍둥이 첨탑 (clipWings) ──
+    const wingsG = el('g', { 'clip-path': 'url(#icClipWings)' }, root);
+    el('path', { d: 'M72 848L44 630L94 455L132 585L154 848Z', fill: 'url(#icFaceDark)', stroke: '#b8f0ff', 'stroke-width': '1.2' }, wingsG);
+    el('path', { d: 'M72 848L44 630L94 455L108 848Z', fill: 'url(#icFaceBright)', stroke: '#ecfcff', 'stroke-width': '1.1' }, wingsG);
+    el('path', { d: 'M618 848L646 635L596 465L556 590L536 848Z', fill: 'url(#icFaceDark)', stroke: '#b8f0ff', 'stroke-width': '1.2' }, wingsG);
+    el('path', { d: 'M596 465L556 590L536 848L585 848Z', fill: 'url(#icFaceBright)', stroke: '#ecfcff', 'stroke-width': '1.0' }, wingsG);
+
+    el('path', { d: 'M126 670C84 560 72 440 118 330C120 430 140 530 178 635Z', fill: 'url(#icFaceMid)', stroke: '#dffaff', 'stroke-width': '1.2' }, wingsG);
+    el('path', { d: 'M564 670C606 560 618 440 572 340C570 435 550 535 512 635Z', fill: 'url(#icFaceMid)', stroke: '#dffaff', 'stroke-width': '1.2' }, wingsG);
+
+    addSpire(wingsG, 182, 845, 215, 62, true);
+    addSpire(wingsG, 508, 845, 230, 60, true);
+    addSpire(wingsG, 118, 845, 388, 36, false);
+    addSpire(wingsG, 572, 845, 398, 36, false);
+    addSpire(wingsG, 248, 720, 315, 34, false);
+    addSpire(wingsG, 442, 720, 322, 34, false);
+
+    el('path', { d: 'M182 540Q246 472 288 505L288 545Q246 515 182 578Z', fill: 'url(#icFaceBright)', stroke: '#e8fbff', 'stroke-width': '1.1' }, wingsG);
+    el('path', { d: 'M508 540Q444 472 402 505L402 545Q444 515 508 578Z', fill: 'url(#icFaceDark)', stroke: '#b8eeff', 'stroke-width': '1.1' }, wingsG);
+    el('path', { d: 'M182 650Q240 596 286 622L286 654Q240 632 182 680Z', fill: 'url(#icFaceMid)', stroke: '#dffaff', 'stroke-width': '1.0' }, wingsG);
+    el('path', { d: 'M508 650Q450 596 404 622L404 654Q450 632 508 680Z', fill: 'url(#icFaceDark)', stroke: '#b8eeff', 'stroke-width': '1.0' }, wingsG);
+
+    // ── 3. 중앙 대성당 본관 & 최고봉 크리스탈 첨탑 (clipCenter, y=845 → y=78!) ──
+    const centerG = el('g', { 'clip-path': 'url(#icClipCenter)' }, root);
+    el('polygon', { points: '224,848 242,465 345,355 345,848', fill: 'url(#icFaceBright)', stroke: '#eefcff', 'stroke-width': '1.3' }, centerG);
+    el('polygon', { points: '345,848 345,355 448,465 466,848', fill: 'url(#icFaceDark)', stroke: '#a8e6ff', 'stroke-width': '1.2' }, centerG);
+    el('path', { d: 'M252 475L278 360L308 430L345 310L382 430L412 360L438 475Z', fill: 'url(#icFaceMid)', stroke: '#ffffff', 'stroke-width': '1.3', 'stroke-linejoin': 'round' }, centerG);
+    addSpire(centerG, 345, 520, 78, 72, true);
+    el('path', { d: 'M296 370L264 275L314 330Z', fill: 'url(#icFaceBright)', stroke: '#ffffff', 'stroke-width': '1.0' }, centerG);
+    el('path', { d: 'M394 370L426 275L376 330Z', fill: 'url(#icFaceDark)', stroke: '#b5ecff', 'stroke-width': '1.0' }, centerG);
+
+    // ── 4. 성 기단 · 설산 얼음 절벽 · 굽이치는 크리스탈 계단 · 발코니 (clipBase) ──
+    const baseG = el('g', { 'clip-path': 'url(#icClipBase)' }, root);
+    el('path', { d: 'M24 855L76 742L168 708L255 724L345 696L438 724L530 708L624 745L672 855Z', fill: 'url(#icFaceDark)', stroke: '#b6eeff', 'stroke-width': '1.3', 'stroke-linejoin': 'round' }, baseG);
+    el('path', { d: 'M24 855L76 742L168 708L240 770L215 855Z', fill: 'url(#icFaceBright)', opacity: '.82' }, baseG);
+    el('path', { d: 'M255 724L345 696L345 855L235 855Z', fill: 'url(#icFaceMid)', opacity: '.85' }, baseG);
+
+    // 대성당 정문 고딕 얼음 아치 (내부 빛나는 홀 + 양쪽으로 열리는 수정 쌍문)
+    el('path', { d: 'M284 748V642Q284 580 345 546Q406 580 406 642V748Z', fill: '#0b254a', stroke: '#e8fbff', 'stroke-width': '2.4' }, baseG);
+    const portalClip = el('clipPath', { id: 'icPortalClip' }, defs);
+    el('path', { d: 'M296 746V646Q296 594 345 564Q394 594 394 646V746Z' }, portalClip);
+    const portalIn = el('g', { 'clip-path': 'url(#icPortalClip)' }, baseG);
+    el('rect', { x: '294', y: '562', width: '102', height: '186', fill: '#0e3666' }, portalIn);
+    const hallGlow = el('ellipse', { cx: '345', cy: '680', rx: '48', ry: '88', fill: 'url(#icWinGlow)', opacity: '.52' }, portalIn);
+    const doorL = el('g', { transform: 'translate(296 0) scale(1 1) translate(-296 0)' }, portalIn);
+    el('rect', { x: '296', y: '562', width: '49', height: '186', fill: 'url(#icWinGlow)', stroke: '#e8fbff', 'stroke-width': '1.4', opacity: '.94' }, doorL);
+    el('path', { d: 'M304 615H338M304 670H338M304 720H338M321 585V742', stroke: '#62c8f5', 'stroke-width': '1.1', opacity: '.75' }, doorL);
+    el('circle', { cx: '338', cy: '668', r: '3.2', fill: '#ffffff', stroke: '#4caee8', 'stroke-width': '.9' }, doorL);
+    const doorR = el('g', { transform: 'translate(394 0) scale(1 1) translate(-394 0)' }, portalIn);
+    el('rect', { x: '345', y: '562', width: '49', height: '186', fill: 'url(#icWinGlow)', stroke: '#e8fbff', 'stroke-width': '1.4', opacity: '.94' }, doorR);
+    el('path', { d: 'M352 615H386M352 670H386M352 720H386M369 585V742', stroke: '#62c8f5', 'stroke-width': '1.1', opacity: '.75' }, doorR);
+    el('circle', { cx: '352', cy: '668', r: '3.2', fill: '#ffffff', stroke: '#4caee8', 'stroke-width': '.9' }, doorR);
+    el('path', { d: 'M242 544H448L438 564H252Z', fill: 'url(#icFaceBright)', stroke: '#ffffff', 'stroke-width': '1.2' }, baseG);
+    let icicles = '';
+    for (let x = 250; x <= 440; x += 14) {
+      const len = 10 + ((x * 7) % 14);
+      icicles += `M${x} 564L${x + 4} ${564 + len}L${x + 8} 564Z`;
+    }
+    el('path', { d: icicles, fill: '#dffaff', opacity: '.92' }, baseG);
+
+    // 겨울왕국 상징: 정문에서 왼쪽 아래로 우아하게 굽이쳐 내려오는 반짝이는 얼음 계단!
+    el('path', {
+      d: 'M304 744C268 762 212 778 164 806C124 828 96 842 66 854L142 856C174 836 218 814 274 794C320 778 364 764 388 744Z',
+      fill: 'url(#icStair)', stroke: '#ffffff', 'stroke-width': '1.5'
+    }, baseG);
+    for (let s = 0; s < 10; s++) {
+      const u = s / 9;
+      const lx = lerp(302, 86, u), rx = lerp(382, 148, u), sy = lerp(748, 848, u);
+      el('line', { x1: lx.toFixed(1), y1: sy.toFixed(1), x2: rx.toFixed(1), y2: (sy + 4).toFixed(1), stroke: '#ffffff', 'stroke-width': '1.3', opacity: '.78' }, baseG);
+    }
+
+    // ── 5. 내부 빛나는 고딕 창문 · 눈결정 장미창 · 꼭대기 별 · 결정 반짝임 (windowsG) ──
+    const winG = el('g', { opacity: '0' }, root);
+    addLancet(winG, 345, 212, 24, 96);
+    addLancet(winG, 304, 412, 20, 74);
+    addLancet(winG, 386, 412, 20, 74);
+    addSnowStar(winG, 345, 456, 32, 2.4);
+    addLancet(winG, 182, 348, 18, 72);
+    addLancet(winG, 182, 468, 22, 86);
+    addLancet(winG, 508, 360, 18, 72);
+    addLancet(winG, 508, 476, 22, 86);
+    const crownStar = addSnowStar(winG, 345, 58, 28, 2.5);
+
+    // 6. 결정화 진행 수평 서리광선 (성이 위로 솟아오를 때 끝단에서 빛나는 얼음 마법 빛줄기)
+    const frostBeam = el('ellipse', { cx: '345', cy: '840', rx: '290', ry: '18', fill: 'url(#icFrostMist)', opacity: '0' }, root);
+
+    // 7. 반짝이는 얼음 다이아몬드 스파클 26개
+    let spSd = 91827;
+    const spRnd = () => ((spSd = (spSd * 16807) % 2147483647) / 2147483647);
+    const spPts = [
+      [345, 78], [345, 190], [345, 345], [345, 456], [182, 215], [508, 230], [118, 388], [572, 398],
+      [264, 275], [426, 275], [94, 455], [596, 465], [248, 315], [442, 322], [290, 546], [400, 546],
+      [182, 480], [508, 490], [345, 620], [220, 720], [470, 720], [140, 815], [260, 785], [310, 290], [380, 290], [345, 58]
+    ];
+    const glints = spPts.map(([x, y]) => {
+      const sz = 4.5 + spRnd() * 5.5;
+      const e = el('path', {
+        d: `M0 ${-sz}L${(sz * .24).toFixed(1)} ${(-sz * .24).toFixed(1)}L${sz} 0L${(sz * .24).toFixed(1)} ${(sz * .24).toFixed(1)}L0 ${sz}L${(-sz * .24).toFixed(1)} ${(sz * .24).toFixed(1)}L${-sz} 0L${(-sz * .24).toFixed(1)} ${(-sz * .24).toFixed(1)}Z`,
+        fill: '#ffffff', transform: `translate(${x} ${y})`, opacity: '0'
+      }, root);
+      return { e, x, y, ph: spRnd() * 6.28, spd: 2.2 + spRnd() * 2.6, yNorm: clamp((855 - y) / 795, 0, 1) };
+    });
+
+    // 8. 엘사 캐릭터 리그 (성문을 열고 나와 하늘에 오로라를 펼치고 눈가루를 뿌려준 뒤 다시 들어간다)
+    const elsaG = el('g', { class: 'xm-elsa', opacity: '0' }, root);
+    el('ellipse', { cx: '0', cy: '3', rx: '22', ry: '5', fill: '#0a2952', opacity: '.38' }, elsaG);
+    const elsaCape = el('path', { fill: 'url(#icWinGlow)', stroke: '#e8fcff', 'stroke-width': '1.0', opacity: '.62' }, elsaG);
+    el('path', { d: 'M-11 -62C-16 -38 -25 -12 -28 2Q0 9 28 2C25 -12 16 -38 11 -62Z', fill: 'url(#icFaceBright)', stroke: '#e4faff', 'stroke-width': '1.2' }, elsaG);
+    el('path', { d: 'M-6 -56L-16 3M6 -56L16 3M0 -58V5', stroke: '#ffffff', 'stroke-width': '.9', opacity: '.55' }, elsaG);
+    el('path', { d: 'M-11 -64Q0 -58 11 -64L9 -83Q0 -79 -9 -83Z', fill: '#6ad5ff', stroke: '#e8fbff', 'stroke-width': '1.0' }, elsaG);
+    el('rect', { x: '-3.2', y: '-91', width: '6.4', height: '10', rx: '2', fill: '#ffe5d4' }, elsaG);
+    const elsaHead = el('g', { transform: 'translate(0 -98)' }, elsaG);
+    el('ellipse', { cx: '0', cy: '-1', rx: '12.5', ry: '13', fill: '#fff6d8', stroke: '#e3d29e', 'stroke-width': '.9' }, elsaHead);
+    el('ellipse', { cx: '0', cy: '1', rx: '9.8', ry: '10.6', fill: '#ffe7d8', stroke: '#dfb096', 'stroke-width': '.7' }, elsaHead);
+    el('ellipse', { cx: '-3.6', cy: '-.4', rx: '1.6', ry: '2.0', fill: '#1a5a8a' }, elsaHead);
+    el('ellipse', { cx: '3.6', cy: '-.4', rx: '1.6', ry: '2.0', fill: '#1a5a8a' }, elsaHead);
+    el('circle', { cx: '-4.0', cy: '-1.0', r: '.6', fill: '#ffffff' }, elsaHead);
+    el('circle', { cx: '3.2', cy: '-1.0', r: '.6', fill: '#ffffff' }, elsaHead);
+    el('ellipse', { cx: '-6.0', cy: '2.4', rx: '2.1', ry: '1.2', fill: '#f6a0aa', opacity: '.45' }, elsaHead);
+    el('ellipse', { cx: '6.0', cy: '2.4', rx: '2.1', ry: '1.2', fill: '#f6a0aa', opacity: '.45' }, elsaHead);
+    el('path', { d: 'M-2.6 4.4Q0 6.4 2.6 4.4', fill: 'none', stroke: '#c45b68', 'stroke-width': '1.1', 'stroke-linecap': 'round' }, elsaHead);
+    el('path', { d: 'M-11 -4C-10 -14 4 -17 11 -9C13 -4 11 1 8 2C6 -5 1 -8 -5 -6C-8 -5 -10 -2 -11 -4Z', fill: '#fff8de', stroke: '#e3d29e', 'stroke-width': '.85' }, elsaHead);
+    el('path', { d: 'M8 2C14 10 13 22 10 34C9 40 12 46 15 51', fill: 'none', stroke: '#fff5cf', 'stroke-width': '6.2', 'stroke-linecap': 'round' }, elsaHead);
+    el('path', { d: 'M8 2C14 10 13 22 10 34C9 40 12 46 15 51', fill: 'none', stroke: '#e5d49f', 'stroke-width': '1.2', 'stroke-dasharray': '3 4', 'stroke-linecap': 'round' }, elsaHead);
+    const elsaArmL = el('path', { fill: 'none', stroke: '#b8efff', 'stroke-width': '4.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, elsaG);
+    const elsaArmR = el('path', { fill: 'none', stroke: '#b8efff', 'stroke-width': '4.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, elsaG);
+    const elsaHandL = el('circle', { r: '3.2', fill: '#ffe7d8' }, elsaG);
+    const elsaHandR = el('circle', { r: '3.2', fill: '#ffe7d8' }, elsaG);
+    const magicGlowL = el('circle', { r: '14', fill: 'url(#icFrostMist)', opacity: '0' }, elsaG);
+    const magicGlowR = el('circle', { r: '14', fill: 'url(#icFrostMist)', opacity: '0' }, elsaG);
+    const magicArc = el('path', { fill: 'none', stroke: '#9ef6ff', 'stroke-width': '3.5', 'stroke-linecap': 'round', opacity: '0' }, root);
+
+    // 9. 성문 클릭 히트 영역 + 꼭대기 눈결정 클릭 히트 영역 & 광채 버스트
+    const crownBurst = el('g', { opacity: '0', transform: 'translate(345 58)' }, root);
+    el('circle', { cx: '0', cy: '0', r: '92', fill: 'url(#icFrostMist)', opacity: '.9' }, crownBurst);
+    let burstRays = '';
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6, len = k % 2 === 0 ? 118 : 74;
+      burstRays += `M0 0L${(Math.cos(a) * len).toFixed(1)} ${(Math.sin(a) * len).toFixed(1)}`;
+    }
+    el('path', { d: burstRays, stroke: '#fff2a6', 'stroke-width': '2.4', 'stroke-linecap': 'round', opacity: '.88' }, crownBurst);
+
+    const gateHit = el('path', {
+      class: 'ic-gate-hit',
+      d: 'M284 748V642Q284 580 345 546Q406 580 406 642V748Z',
+      fill: 'transparent',
+      style: 'pointer-events:none;cursor:pointer'
+    }, root);
+    const crownHit = el('circle', {
+      class: 'ic-crown-hit',
+      cx: '345', cy: '58', r: '48',
+      fill: 'transparent',
+      style: 'pointer-events:none;cursor:pointer'
+    }, root);
+
+    let elsaStart = -1, elsaSfxPlayed = false;
+    let superStart = -1;
+    let lastNow = 0, castleHidden = false;
+    const ELSA_DUR = 13.6;
+    const SUPER_DUR = 11.2;
+    const triggerElsa = () => {
+      if (elsaStart >= 0 && lastNow - elsaStart < ELSA_DUR - 1.2) return;
+      elsaStart = lastNow;
+      elsaSfxPlayed = false;
+    };
+    const triggerSuperAurora = () => {
+      superStart = lastNow;
+      if (onAuroraSfx) onAuroraSfx(1.2);
+    };
+    gateHit.addEventListener('pointerdown', e => { e.stopPropagation(); });
+    gateHit.addEventListener('click', e => { e.stopPropagation(); triggerElsa(); });
+    crownHit.addEventListener('pointerdown', e => { e.stopPropagation(); });
+    crownHit.addEventListener('click', e => { e.stopPropagation(); triggerSuperAurora(); });
+
+    function setClip(rectEl, u, yBottom, yTop) {
+      const h = (yBottom - yTop) * u;
+      rectEl.setAttribute('y', (yBottom - h).toFixed(1));
+      rectEl.setAttribute('height', Math.max(0, h).toFixed(1));
+    }
+
+    function render(ct, master, now) {
+      lastNow = now || (performance.now() / 1000);
+      // ct = 1.8초(크리스마스 트리 장식이 피어나기 시작할 때)부터 약 18초에 걸쳐 천천히 웅장하게 결정화!
+      const pBase = sm((ct - 1.8) / 5.2);
+      const pWings = sm((ct - 4.2) / 8.2);
+      const pCenter = sm((ct - 7.5) / 9.2);
+      const pWin = sm((ct - 13.0) / 6.0);
+      const pAur = sm((ct - 1.8) / 6.5);
+      const any = Math.max(pBase, pWings, pCenter, pAur) * master;
+
+      if (any <= .004) {
+        if (!castleHidden) {   // 숨김 상태에서는 같은 속성을 매 프레임 다시 쓰지 않는다
+          root.setAttribute('opacity', '0');
+          gateHit.style.pointerEvents = 'none';
+          crownHit.style.pointerEvents = 'none';
+          crownBurst.setAttribute('opacity', '0');
+          elsaG.setAttribute('opacity', '0');
+          magicArc.setAttribute('opacity', '0');
+          castleHidden = true;
+        }
+        elsaStart = -1;
+        superStart = -1;
+        return { auroraShow: 0, superShow: 0, elsaActive: false };
+      }
+      castleHidden = false;
+      root.setAttribute('opacity', master.toFixed(3));
+      gateHit.style.pointerEvents = (pBase > .68 && master > .4) ? 'auto' : 'none';
+      crownHit.style.pointerEvents = (pWin > .25 && master > .4) ? 'auto' : 'none';
+
+      const aurPulse = .72 + .22 * Math.sin(ct * .65);
+      auroraG.setAttribute('opacity', (pAur * aurPulse).toFixed(3));
+      aur1.setAttribute('transform', `translate(${(Math.sin(ct * .42) * 18).toFixed(1)} ${(Math.cos(ct * .35) * 10).toFixed(1)})`);
+      aur2.setAttribute('transform', `translate(${(Math.cos(ct * .38) * 16).toFixed(1)} ${(Math.sin(ct * .48) * 8).toFixed(1)})`);
+
+      setClip(clipBaseR, pBase, 865, 530);
+      setClip(clipWingsR, pWings, 865, 185);
+      setClip(clipCenterR, pCenter, 865, 45);
+
+      const buildProg = clamp((ct - 1.8) / 15.2, 0, 1);
+      if (buildProg > .01 && buildProg < .99) {
+        const beamY = lerp(845, 78, sm(buildProg));
+        const beamOp = Math.sin(Math.PI * buildProg) * .82;
+        frostBeam.setAttribute('cy', beamY.toFixed(1));
+        frostBeam.setAttribute('rx', lerp(310, 95, buildProg).toFixed(1));
+        frostBeam.setAttribute('opacity', beamOp.toFixed(3));
+      } else {
+        frostBeam.setAttribute('opacity', '0');
+      }
+
+      const winBreath = .84 + .16 * Math.sin(ct * 1.4);
+      winG.setAttribute('opacity', (pWin * winBreath).toFixed(3));
+
+      // 꼭대기 눈결정 클릭 시 초특급 오로라 + 금가루·은가루 버스트!
+      let superShow = 0;
+      if (superStart >= 0) {
+        const st = lastNow - superStart;
+        if (st >= SUPER_DUR) {
+          superStart = -1;
+          crownBurst.setAttribute('opacity', '0');
+        } else {
+          superShow = st < 1.5 ? sm(st / 1.5) : st < 8.4 ? 1 : 1 - sm((st - 8.4) / 2.8);
+          const sc = 1 + .45 * Math.sin(Math.min(1, st / 1.6) * Math.PI) + .12 * Math.sin(st * 5);
+          crownBurst.setAttribute('opacity', (superShow * .92 * master).toFixed(3));
+          crownBurst.setAttribute('transform', `translate(345 58) rotate(${(st * 28).toFixed(1)}) scale(${sc.toFixed(2)})`);
+        }
+      } else {
+        crownBurst.setAttribute('opacity', '0');
+      }
+      crownStar.setAttribute('transform', `translate(345 58) rotate(${(ct * 8 + (superStart >= 0 ? (lastNow - superStart) * 55 : 0)).toFixed(1)}) scale(${(1 + superShow * .35).toFixed(2)}) translate(-345 -58)`);
+
+      for (let i = 0; i < glints.length; i++) {
+        const g = glints[i];
+        const unlocked = sm((buildProg - g.yNorm * .88) / .16);
+        if (unlocked <= .02) { g.e.setAttribute('opacity', '0'); continue; }
+        const tw = Math.pow(.5 + .5 * Math.sin(ct * g.spd + g.ph), 2.4);
+        g.e.setAttribute('opacity', (unlocked * (.18 + .82 * tw)).toFixed(2));
+      }
+
+      // ── 엘사 인터랙션 상태 (성문 클릭 시 문 열림 → 등장 → 오로라 시전 + 샤르르르~ 효과음 → 눈가루 비 → 퇴장 → 문 닫힘) ──
+      let doorOpen = 0, elsaOp = 0, auroraShow = 0, castPower = 0;
+      if (elsaStart >= 0) {
+        const et = lastNow - elsaStart;
+        if (et >= ELSA_DUR) {
+          elsaStart = -1;
+          elsaSfxPlayed = false;
+        } else {
+          if (!elsaSfxPlayed && et >= 2.55) {
+            elsaSfxPlayed = true;
+            if (onAuroraSfx) onAuroraSfx(1.0);
+          }
+          doorOpen = et < 1.3 ? sm(et / 1.3) : et < 11.4 ? 1 : 1 - sm((et - 11.4) / 1.4);
+
+          let walkU = 0;
+          if (et >= .9 && et < 2.8) { walkU = sm((et - .9) / 1.9); elsaOp = sm((et - .9) / .65); }
+          else if (et >= 2.8 && et < 9.6) { walkU = 1; elsaOp = 1; }
+          else if (et >= 9.6 && et < 11.7) { walkU = 1 - sm((et - 9.6) / 2.1); elsaOp = 1 - sm((et - 10.9) / .8); }
+
+          const ex = 345 - walkU * 14, ey = lerp(742, 786, walkU), eScale = lerp(.74, 1.06, walkU);
+          const sway = Math.sin(et * 3.2) * (walkU < 1 ? 2.5 : .8);
+          elsaG.setAttribute('opacity', (elsaOp * master).toFixed(3));
+          elsaG.setAttribute('transform', `translate(${ex.toFixed(1)} ${(ey - Math.abs(Math.sin(et * 6)) * (walkU > .05 && walkU < .95 ? 3.5 : 0)).toFixed(1)}) scale(${eScale.toFixed(3)}) rotate(${(sway * .4).toFixed(1)})`);
+
+          const flap = Math.sin(et * 3.8) * 7 + (et > 2.6 && et < 6.5 ? 12 : 0);
+          elsaCape.setAttribute('d', `M-10 -80C${(-28 - flap).toFixed(1)} -54 ${(-40 - flap * 1.3).toFixed(1)} -18 ${(-34 - flap).toFixed(1)} 10Q0 16 ${(34 + flap).toFixed(1)} 10C${(40 + flap * 1.3).toFixed(1)} -18 ${(28 + flap).toFixed(1)} -54 10 -80Z`);
+
+          const raise = et < 2.6 ? 0 : et < 4.4 ? sm((et - 2.6) / 1.8) : et < 7.2 ? 1 : 1 - sm((et - 7.2) / 2.0);
+          castPower = et < 2.8 ? 0 : et < 4.4 ? sm((et - 2.8) / 1.6) : et < 6.8 ? 1 : 1 - sm((et - 6.8) / 2.0);
+          const wave = Math.sin(et * 4.5) * 4 * raise;
+          const lx1 = -10, ly1 = -78, lx2 = lerp(-20, -28, raise), ly2 = lerp(-56, -98, raise), lx3 = lerp(-17, -36 + wave, raise), ly3 = lerp(-38, -128 - wave * .5, raise);
+          const rx1 = 10, ry1 = -78, rx2 = lerp(20, 30, raise), ry2 = lerp(-56, -102, raise), rx3 = lerp(17, 42 - wave, raise), ry3 = lerp(-38, -134 + wave * .5, raise);
+          elsaArmL.setAttribute('d', `M${lx1} ${ly1}Q${lx2.toFixed(1)} ${ly2.toFixed(1)} ${lx3.toFixed(1)} ${ly3.toFixed(1)}`);
+          elsaArmR.setAttribute('d', `M${rx1} ${ry1}Q${rx2.toFixed(1)} ${ry2.toFixed(1)} ${rx3.toFixed(1)} ${ry3.toFixed(1)}`);
+          elsaHandL.setAttribute('cx', lx3.toFixed(1)); elsaHandL.setAttribute('cy', ly3.toFixed(1));
+          elsaHandR.setAttribute('cx', rx3.toFixed(1)); elsaHandR.setAttribute('cy', ry3.toFixed(1));
+          magicGlowL.setAttribute('cx', lx3.toFixed(1)); magicGlowL.setAttribute('cy', ly3.toFixed(1));
+          magicGlowR.setAttribute('cx', rx3.toFixed(1)); magicGlowR.setAttribute('cy', ry3.toFixed(1));
+          magicGlowL.setAttribute('opacity', (castPower * (.7 + .3 * Math.sin(et * 10))).toFixed(2));
+          magicGlowR.setAttribute('opacity', (castPower * (.7 + .3 * Math.cos(et * 10))).toFixed(2));
+
+          if (castPower > .05) {
+            const hx = ex + rx3 * eScale, hy = ey + ry3 * eScale;
+            const arcEnd = sm((et - 3.0) / 1.8);
+            const tx = lerp(hx, 920, arcEnd), ty = lerp(hy, 130, arcEnd);
+            magicArc.setAttribute('d', `M${hx.toFixed(1)} ${hy.toFixed(1)}Q${((hx + tx) * .45).toFixed(1)} ${(hy - 180).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`);
+            magicArc.setAttribute('opacity', (castPower * .78 * master).toFixed(3));
+          } else {
+            magicArc.setAttribute('opacity', '0');
+          }
+
+          auroraShow = et < 3.2 ? 0 : et < 5.4 ? sm((et - 3.2) / 2.2) : et < 10.6 ? 1 : 1 - sm((et - 10.6) / 2.9);
+        }
+      } else {
+        elsaG.setAttribute('opacity', '0');
+        magicArc.setAttribute('opacity', '0');
+      }
+
+      const ds = (1 - doorOpen * .86).toFixed(3);
+      doorL.setAttribute('transform', `translate(296 0) scale(${ds} 1) translate(-296 0)`);
+      doorR.setAttribute('transform', `translate(394 0) scale(${ds} 1) translate(-394 0)`);
+      hallGlow.setAttribute('opacity', (.52 + .46 * doorOpen).toFixed(2));
+
+      return { auroraShow: auroraShow * master, superShow: superShow * master, elsaActive: elsaStart >= 0, superActive: superStart >= 0 };
+    }
+
+    return { root, render, triggerElsa, triggerSuperAurora };
+  }
+
+  /* ── 소나무 · 잣나무 크리스마스 트리 정교한 장식 리그 (가랜드 · 3D 오너먼트 · 반짝이는 요정 전구 · 황금 별 탑퍼) ── */
+  function buildTreeDecorations(trees, groveSvg, NS) {
+    // 공용 그라데이션을 groveSvg 의 defs 에 추가 (3D 유리볼 · 황금 별 · 따뜻한 빛무리)
+    let defs = groveSvg.querySelector('defs');
+    if (!defs) {
+      defs = svgEl(NS, 'defs', {}, null);
+      groveSvg.insertBefore(defs, groveSvg.firstChild);
+    }
+    const defsMarkup = `
+      <radialGradient id="xmTreeGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffe799" stop-opacity=".58"/><stop offset="55%" stop-color="#ffbf4d" stop-opacity=".20"/><stop offset="100%" stop-color="#ffbf4d" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="xmOrbRed" cx="34%" cy="28%" r="68%">
+        <stop offset="0%" stop-color="#ff9ea4"/><stop offset="38%" stop-color="#e31e2c"/><stop offset="100%" stop-color="#75060e"/>
+      </radialGradient>
+      <radialGradient id="xmOrbGold" cx="34%" cy="28%" r="68%">
+        <stop offset="0%" stop-color="#fff8cc"/><stop offset="42%" stop-color="#f7c131"/><stop offset="100%" stop-color="#8f5a08"/>
+      </radialGradient>
+      <radialGradient id="xmOrbBlue" cx="34%" cy="28%" r="68%">
+        <stop offset="0%" stop-color="#b5ecff"/><stop offset="42%" stop-color="#228be6"/><stop offset="100%" stop-color="#0b3b75"/>
+      </radialGradient>
+      <radialGradient id="xmOrbSilver" cx="34%" cy="28%" r="68%">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#d5e5f5"/><stop offset="100%" stop-color="#7c96b2"/>
+      </radialGradient>
+      <radialGradient id="xmStarHalo" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff9c4" stop-opacity=".95"/><stop offset="42%" stop-color="#ffd54f" stop-opacity=".46"/><stop offset="100%" stop-color="#ffd54f" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="xmBulbWarm" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fffde0" stop-opacity="1"/><stop offset="45%" stop-color="#ffd966" stop-opacity=".55"/><stop offset="100%" stop-color="#ffbe33" stop-opacity="0"/>
+      </radialGradient>`;
+    const tmp = document.createElementNS(NS, 'svg');
+    tmp.innerHTML = `<defs>${defsMarkup}</defs>`;
+    while (tmp.firstChild.firstChild) defs.appendChild(tmp.firstChild.firstChild);
+
+    const orbFills = ['url(#xmOrbRed)', 'url(#xmOrbGold)', 'url(#xmOrbBlue)', 'url(#xmOrbSilver)'];
+    const bulbCols = ['#fff4a8', '#ff6b78', '#7ce8ff', '#ffe066', '#98ffad', '#ffb36b'];
+    const starPath = (cx, cy, R, r) => {
+      let d = '';
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? R : r;
+        d += (i === 0 ? 'M' : 'L') + (cx + Math.cos(a) * rad).toFixed(1) + ' ' + (cy + Math.sin(a) * rad).toFixed(1);
+      }
+      return d + 'Z';
+    };
+
+    const rigs = trees.map((p, idx) => {
+      let sd = 31337 + idx * 4999;
+      const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      const root = svgEl(NS, 'g', { class: 'xm-tree-deco', opacity: '0' }, p.treeG);
+      const auraG = svgEl(NS, 'g', { opacity: '0' }, root);
+      const garlandG = svgEl(NS, 'g', { opacity: '0' }, root);
+      const orbG = svgEl(NS, 'g', { opacity: '0' }, root);
+      const lightsG = svgEl(NS, 'g', { opacity: '0' }, root);
+      const topperG = svgEl(NS, 'g', { opacity: '0' }, root);
+      const lights = [];
+      const H = p.H;
+
+      // 1. 트리 내부 따뜻한 황금빛 아우라
+      svgEl(NS, 'ellipse', {
+        cx: (p.kind === 'pine' ? (p.lean || 0) * H * .45 : 0).toFixed(1),
+        cy: (-H * .54).toFixed(1),
+        rx: (H * .44).toFixed(1),
+        ry: (H * .48).toFixed(1),
+        fill: 'url(#xmTreeGlow)'
+      }, auraG);
+
+      const addOrb = (x, y, r, fillIdx) => {
+        const og = svgEl(NS, 'g', {}, orbG);
+        // 금색 고리 캡
+        svgEl(NS, 'rect', { x: (x - r * .28).toFixed(1), y: (y - r * 1.18).toFixed(1), width: (r * .56).toFixed(1), height: (r * .36).toFixed(1), rx: '.6', fill: '#f3c548' }, og);
+        // 3D 유리볼 본체
+        svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: orbFills[fillIdx % orbFills.length], stroke: 'rgba(20,10,5,.28)', 'stroke-width': '.55' }, og);
+        // 반짝이는 하이라이트
+        svgEl(NS, 'ellipse', { cx: (x - r * .3).toFixed(1), cy: (y - r * .32).toFixed(1), rx: (r * .26).toFixed(1), ry: (r * .16).toFixed(1), fill: '#ffffff', opacity: '.82' }, og);
+      };
+
+      const addLight = (x, y, r, colIdx) => {
+        const col = bulbCols[colIdx % bulbCols.length];
+        const halo = svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (r * 3.1).toFixed(1), fill: col, opacity: '.35' }, lightsG);
+        const core = svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: '#ffffff', stroke: col, 'stroke-width': '.7' }, lightsG);
+        lights.push({ halo, core, ph: rnd() * 6.28, spd: 2.0 + rnd() * 2.4 });
+      };
+
+      const addBow = (x, y, s) => {
+        const bg = svgEl(NS, 'g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, orbG);
+        svgEl(NS, 'path', { d: `M0 0C${-s} ${-s * .7} ${-s * 1.1} ${s * .45} 0 0C${s} ${-s * .7} ${s * 1.1} ${s * .45} 0 0Z`, fill: '#e02432', stroke: '#8c0d16', 'stroke-width': '.5' }, bg);
+        svgEl(NS, 'circle', { r: (s * .22).toFixed(1), fill: '#ffd966' }, bg);
+      };
+
+      if (p.kind === 'fir') {
+        // 잣나무: 6층 원뿔에 황금 비즈 가랜드 + 3D 오너먼트 + 빨간 리본 + 촘촘한 요정 전구 + 꼭대기 베들레헴 황금 별!
+        const anchors = p.snowAnchors || [];
+        anchors.forEach((a, ti) => {
+          const yb = a.yb, ww = a.ww, th = a.th;
+          const yMid = yb - th * .30;
+          // 황금 가랜드 리본 곡선
+          const gd = `M${(-ww * .82).toFixed(1)} ${(yMid - th * .10).toFixed(1)}Q${(-ww * .25).toFixed(1)} ${(yMid + th * .24).toFixed(1)} ${(ww * .15).toFixed(1)} ${(yMid + th * .06).toFixed(1)}T${(ww * .82).toFixed(1)} ${(yMid - th * .12).toFixed(1)}`;
+          svgEl(NS, 'path', { d: gd, fill: 'none', stroke: '#ffd966', 'stroke-width': Math.max(1.2, H * .014).toFixed(1), 'stroke-linecap': 'round', opacity: '.9' }, garlandG);
+          svgEl(NS, 'path', { d: gd, fill: 'none', stroke: '#fff7d6', 'stroke-width': Math.max(.8, H * .009).toFixed(1), 'stroke-dasharray': '1.6 3.6', 'stroke-linecap': 'round' }, garlandG);
+
+          // 층별 유리볼 오너먼트
+          const count = ti < 2 ? 4 : ti < 4 ? 3 : 2;
+          for (let j = 0; j < count; j++) {
+            const f = count === 1 ? 0 : (j / (count - 1) * 2 - 1) * .72;
+            const ox = f * ww + (rnd() - .5) * ww * .12;
+            const oy = yb - th * (.16 + rnd() * .26);
+            const r = Math.max(2.3, H * (.028 - ti * .0016));
+            addOrb(ox, oy, r, idx + ti + j);
+          }
+          if (ti % 2 === 1 && !p.back) addBow((ti % 4 === 1 ? -1 : 1) * ww * .42, yb - th * .18, Math.max(3.6, H * .042));
+
+          // 층별 반짝이는 요정 전구
+          const lCount = ti < 3 ? 5 : 3;
+          for (let j = 0; j < lCount; j++) {
+            const f = lCount === 1 ? 0 : (j / (lCount - 1) * 2 - 1) * .78;
+            const lx = f * ww + (rnd() - .5) * ww * .1;
+            const ly = yb - th * (.22 + (j % 2) * .22 + rnd() * .1);
+            addLight(lx, ly, Math.max(1.35, H * .014), idx * 3 + ti + j);
+          }
+        });
+
+        // 잣나무 꼭대기 베들레헴 황금 별 탑퍼
+        const topY = -H * 1.00;
+        const starR = Math.max(8.5, H * (p.back ? .085 : .115));
+        svgEl(NS, 'circle', { cx: '0', cy: topY.toFixed(1), r: (starR * 2.5).toFixed(1), fill: 'url(#xmStarHalo)' }, topperG);
+        // 십자 빛살
+        svgEl(NS, 'path', {
+          d: `M0 ${(topY - starR * 1.75).toFixed(1)}L0 ${(topY + starR * 1.75).toFixed(1)}M${(-starR * 1.65).toFixed(1)} ${topY.toFixed(1)}L${(starR * 1.65).toFixed(1)} ${topY.toFixed(1)}`,
+          stroke: '#fff7c2', 'stroke-width': '1.4', 'stroke-linecap': 'round', opacity: '.82'
+        }, topperG);
+        svgEl(NS, 'path', { d: starPath(0, topY, starR, starR * .44), fill: 'url(#xmOrbGold)', stroke: '#fff6cc', 'stroke-width': '1.0', 'stroke-linejoin': 'round' }, topperG);
+        svgEl(NS, 'circle', { cx: '0', cy: topY.toFixed(1), r: (starR * .24).toFixed(1), fill: '#ffffff', opacity: '.92' }, topperG);
+      } else {
+        // 소나무: 우아한 가지 사이 황금 조명 가랜드 + 솔잎 구름 아래 매달린 3D 오너먼트 + 솔잎 속 별빛 전구 + 우듬지 황금 별!
+        const anchors = p.snowAnchors || [];
+        // 인접 솔잎 덩어리 사이를 잇는 황금 가랜드
+        for (let i = 0; i < anchors.length - 1; i++) {
+          const a = anchors[i], b = anchors[i + 1];
+          const mx = (a.x + b.x) * .5, my = Math.max(a.y, b.y) + H * .06;
+          const gd = `M${a.x.toFixed(1)} ${(a.y + a.rx * .16).toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${(b.y + b.rx * .16).toFixed(1)}`;
+          svgEl(NS, 'path', { d: gd, fill: 'none', stroke: '#ffd966', 'stroke-width': Math.max(1.1, H * .012).toFixed(1), 'stroke-linecap': 'round', opacity: '.86' }, garlandG);
+          svgEl(NS, 'path', { d: gd, fill: 'none', stroke: '#fff7d6', 'stroke-width': '.8', 'stroke-dasharray': '1.5 3.4', 'stroke-linecap': 'round' }, garlandG);
+        }
+        let topAnchor = anchors[0];
+        anchors.forEach((a, ai) => {
+          if (topAnchor && a.y < topAnchor.y) topAnchor = a;
+          const rx = a.rx;
+          // 솔잎 덩어리 아래 매달린 오너먼트 2~3개
+          const oCount = rx > H * .2 ? 3 : 2;
+          for (let j = 0; j < oCount; j++) {
+            const f = oCount === 1 ? 0 : (j / (oCount - 1) * 2 - 1) * .58;
+            const ox = a.x + f * rx, oy = a.y + rx * (.28 + (j % 2) * .12);
+            const r = Math.max(2.3, H * .024);
+            svgEl(NS, 'line', { x1: ox.toFixed(1), y1: (oy - r * 1.9).toFixed(1), x2: ox.toFixed(1), y2: (oy - r).toFixed(1), stroke: '#ffe07a', 'stroke-width': '.7' }, orbG);
+            addOrb(ox, oy, r, idx + ai + j);
+          }
+          // 솔잎 덩어리 곳곳에 박힌 반짝이는 요정 전구 4개
+          for (let j = 0; j < 4; j++) {
+            const f = (j / 3 * 2 - 1) * .68;
+            const lx = a.x + f * rx + (rnd() - .5) * rx * .14;
+            const ly = a.y + rx * (.04 + (j % 2) * .16);
+            addLight(lx, ly, Math.max(1.3, H * .013), idx * 2 + ai + j);
+          }
+        });
+        // 앞줄 큰 소나무 우듬지에도 빛나는 황금 별 탑퍼!
+        if (topAnchor && (!p.back || H >= 145)) {
+          const tx = topAnchor.x, ty = topAnchor.y - topAnchor.rx * .42;
+          const starR = Math.max(7.5, H * (p.back ? .068 : .092));
+          svgEl(NS, 'circle', { cx: tx.toFixed(1), cy: ty.toFixed(1), r: (starR * 2.4).toFixed(1), fill: 'url(#xmStarHalo)' }, topperG);
+          svgEl(NS, 'path', {
+            d: `M${tx.toFixed(1)} ${(ty - starR * 1.65).toFixed(1)}L${tx.toFixed(1)} ${(ty + starR * 1.65).toFixed(1)}M${(tx - starR * 1.55).toFixed(1)} ${ty.toFixed(1)}L${(tx + starR * 1.55).toFixed(1)} ${ty.toFixed(1)}`,
+            stroke: '#fff7c2', 'stroke-width': '1.2', 'stroke-linecap': 'round', opacity: '.8'
+          }, topperG);
+          svgEl(NS, 'path', { d: starPath(tx, ty, starR, starR * .44), fill: 'url(#xmOrbGold)', stroke: '#fff6cc', 'stroke-width': '.9', 'stroke-linejoin': 'round' }, topperG);
+        }
+      }
+
+      return { root, auraG, garlandG, orbG, lightsG, topperG, lights, back: p.back };
+    });
+
+    let hidden = false;   // 숨김 상태에서는 같은 속성을 매 프레임 다시 쓰지 않는다
+    function render(grow, twinkleTime) {
+      if (grow <= .005) {
+        if (!hidden) { for (let i = 0; i < rigs.length; i++) rigs[i].root.setAttribute('opacity', '0'); hidden = true; }
+        return;
+      }
+      hidden = false;
+      const opAura = sm(grow / .45);
+      const opGar = sm((grow - .10) / .45);
+      const opOrb = sm((grow - .22) / .45);
+      const opLgt = sm((grow - .34) / .45);
+      const opTop = sm((grow - .52) / .42);
+      for (let i = 0; i < rigs.length; i++) {
+        const r = rigs[i];
+        r.root.setAttribute('opacity', '1');
+        r.auraG.setAttribute('opacity', (opAura * (r.back ? .62 : .95)).toFixed(3));
+        r.garlandG.setAttribute('opacity', opGar.toFixed(3));
+        r.orbG.setAttribute('opacity', opOrb.toFixed(3));
+        r.lightsG.setAttribute('opacity', opLgt.toFixed(3));
+        r.topperG.setAttribute('opacity', opTop.toFixed(3));
+        if (opLgt > .02) {
+          for (let j = 0; j < r.lights.length; j++) {
+            const l = r.lights[j];
+            const tw = .45 + .55 * Math.pow(.5 + .5 * Math.sin(twinkleTime * l.spd + l.ph), 1.6);
+            l.halo.setAttribute('opacity', (.18 + .52 * tw).toFixed(2));
+            l.core.setAttribute('opacity', (.55 + .45 * tw).toFixed(2));
+          }
+        }
+      }
+    }
+
+    return { render };
+  }
+
   /* ── 메인 크리스마스 피날레 컨트롤러 ────────────────────────────────────────────────── */
   window.createCoverChristmas = function createCoverChristmas(ctx) {
-    const { sec, so, NS, NB } = ctx;
+    const { sec, so, trees, svg: groveSvg, NS, NB } = ctx;
     const W = 1600, H = 900;
     const PRE = 4 * NB;   // 32박 (54.44초, 17마디 시작)
 
-    // 4개 층: (1) 겨울 밤하늘 & 조명 SVG(z=5) · (2) 원경 함박눈 + 별빛 궤적 Canvas(z=5) · (3) 캐릭터 & 눈썰매 SVG(z=6) · (4) 근경 함박눈 Canvas(z=7)
+    // 5개 층: (0) 베이스 쿵 나무 눈 떨어짐 Canvas(z=2) · (1) 겨울 밤하늘 & 조명 SVG(z=5) · (2) 원경 함박눈 + 별빛 궤적 Canvas(z=5) · (3) 캐릭터 & 눈썰매 SVG(z=6) · (4) 근경 함박눈 Canvas(z=7)
     const mkSvg = z => {
       const e = document.createElementNS(NS, 'svg');
       e.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -650,22 +1304,285 @@
       sec.appendChild(e);
       return e;
     };
-    const mkCanvas = z => {
+    const mkCanvas = (z, initiallyHidden = true) => {
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
       c.className = 'cv-grove cv-xmas-snow';
       c.setAttribute('aria-hidden', 'true');
-      Object.assign(c.style, { zIndex: z, overflow: 'hidden', display: 'none' });
+      Object.assign(c.style, { zIndex: z, overflow: 'hidden', display: initiallyHidden ? 'none' : '' });
       sec.appendChild(c);
       return c;
     };
 
+    const treeSnowCv = mkCanvas(2, false);
+    const ctxTreeSnow = treeSnowCv.getContext('2d');
     const bgSvg = mkSvg(5);
-    const snowBackCv = mkCanvas(5);
+    const iceCastleSvg = mkSvg(5);
+    const snowBackCv = mkCanvas(5, true);
     const stageSvg = mkSvg(6);
-    const snowFrontCv = mkCanvas(7);
+    const snowFrontCv = mkCanvas(7, true);
     const ctxBack = snowBackCv.getContext('2d');
     const ctxFront = snowFrontCv.getContext('2d');
+
+    // ── 마법 오로라 눈가루 '샤르르르르~~' 효과음 오디오 ──
+    const auroraSfx = window.__auroraSfx || (window.__auroraSfx = new Audio('graph/audio/배경음악/오로라_눈가루_효과음.mp3?v=20261211g'));
+    auroraSfx.preload = 'auto';
+    const playAuroraSfx = (boost = 1.0) => {
+      if (new URLSearchParams(location.search).has('print')) return;
+      const baseV = window.deckBgm ? window.deckBgm.get() : .25;
+      auroraSfx.volume = clamp(Math.max(.14, baseV * .82) * boost, 0, .55);
+      try { auroraSfx.currentTime = 0; } catch (e) {}
+      auroraSfx.play().catch(() => {});
+    };
+    const stopAuroraSfx = () => {
+      if (!auroraSfx.paused) { auroraSfx.pause(); try { auroraSfx.currentTime = 0; } catch (e) {} }
+    };
+
+    // 왼쪽 겨울왕국 얼음의 성 리그 & 소나무 · 잣나무 크리스마스 트리 장식 리그
+    const iceCastle = createIceCastleRig(iceCastleSvg, NS, playAuroraSfx);
+    const treeDeco = (trees && groveSvg) ? buildTreeDecorations(trees, groveSvg, NS) : null;
+
+    // ── 엘사 오로라 쇼 & 꼭대기 눈결정 초특급 오로라 + 눈가루 · 금가루 · 은가루 파티클 ──
+    const auroraDust = [];
+    let lastDustNow = performance.now() / 1000;
+    // 렉 방지(2026-12-11): 오로라 띠는 1/4 해상도 캔버스에 그린 뒤 한 번만 흐리게 해 확대해 얹고,
+    // 띠마다 그라데이션을 한 번만 만든다(종전: 매 프레임 최대 400칸마다 새 그라데이션 + 칸마다 blur 필터).
+    const AUR_RIBBONS_SUPER = [
+      { yBase: 115, amp: 54, freq: .0042, spd: 1.35, h: 245, c1: 'rgba(72,255,208,', c2: 'rgba(92,232,255,', a: .66 },
+      { yBase: 175, amp: 64, freq: .0036, spd: 1.05, h: 230, c1: 'rgba(118,238,255,', c2: 'rgba(182,130,255,', a: .62 },
+      { yBase: 82,  amp: 42, freq: .0050, spd: 1.60, h: 195, c1: 'rgba(205,135,255,', c2: 'rgba(255,132,232,', a: .54 },
+      { yBase: 225, amp: 48, freq: .0046, spd: .92,  h: 190, c1: 'rgba(255,222,108,', c2: 'rgba(255,172,96,',  a: .46 },
+      { yBase: 145, amp: 38, freq: .0058, spd: 1.85, h: 210, c1: 'rgba(170,255,244,', c2: 'rgba(255,245,190,', a: .44 }
+    ];
+    const AUR_RIBBONS_ELSA = [
+      { yBase: 145, amp: 46, freq: .0042, spd: 1.15, h: 195, c1: 'rgba(90,255,214,', c2: 'rgba(105,230,255,', a: .52 },
+      { yBase: 195, amp: 54, freq: .0036, spd: .88, h: 175, c1: 'rgba(130,235,255,', c2: 'rgba(176,138,255,', a: .46 },
+      { yBase: 110, amp: 36, freq: .0052, spd: 1.45, h: 150, c1: 'rgba(182,140,255,', c2: 'rgba(255,152,238,', a: .36 }
+    ];
+    const AUR_S = .25;
+    const aurOffA = document.createElement('canvas'), aurOffB = document.createElement('canvas');
+    aurOffA.width = aurOffB.width = W * AUR_S; aurOffA.height = aurOffB.height = H * AUR_S;
+    const aurA = aurOffA.getContext('2d'), aurB = aurOffB.getContext('2d');
+    const aurGrad = new Map();
+    const ribbonGrad = rb => {
+      let g = aurGrad.get(rb);
+      if (!g) {
+        g = aurA.createLinearGradient(0, 0, 0, 1);
+        g.addColorStop(0, rb.c1 + '0)'); g.addColorStop(.26, rb.c1 + '1)');
+        g.addColorStop(.64, rb.c2 + '.72)'); g.addColorStop(1, rb.c2 + '0)');
+        aurGrad.set(rb, g);
+      }
+      return g;
+    };
+    // 가루 입자는 색마다 미리 그린 작은 그림(빛망울 · 반짝 별)을 찍는다(종전: 입자마다 매 프레임 원형 그라데이션 생성)
+    const SPR = 32, sprGlow = new Map(), sprStar = new Map();
+    const glowSprite = col => {
+      let c = sprGlow.get(col);
+      if (!c) {
+        c = document.createElement('canvas'); c.width = c.height = SPR;
+        const x = c.getContext('2d'), h = SPR / 2, g = x.createRadialGradient(h, h, 0, h, h, h);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(.45, col); g.addColorStop(1, 'rgba(200,248,255,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(h, h, h, 0, Math.PI * 2); x.fill();
+        sprGlow.set(col, c);
+      }
+      return c;
+    };
+    const starSprite = col => {
+      let c = sprStar.get(col);
+      if (!c) {
+        c = document.createElement('canvas'); c.width = c.height = SPR;
+        const x = c.getContext('2d'), h = SPR / 2, s = h;
+        x.fillStyle = col; x.beginPath();
+        x.moveTo(h, h - s); x.lineTo(h + s * .25, h - s * .25); x.lineTo(h + s, h); x.lineTo(h + s * .25, h + s * .25);
+        x.lineTo(h, h + s); x.lineTo(h - s * .25, h + s * .25); x.lineTo(h - s, h); x.lineTo(h - s * .25, h - s * .25);
+        x.closePath(); x.fill();
+        sprStar.set(col, c);
+      }
+      return c;
+    };
+    function drawElsaAuroraAndDust(cBack, cFront, auroraShow, superShow, now) {
+      const dt = clamp(now - lastDustNow, 0, .06);
+      lastDustNow = now;
+      const totalAur = Math.max(auroraShow, superShow);
+      if (totalAur > .02) {
+        const isSuper = superShow > .02;
+        const spread = isSuper ? sm(Math.max(auroraShow, superShow) * 1.25) : sm(auroraShow * 1.15);
+        const wSpan = isSuper ? (520 + 1180 * spread) : (380 + 1320 * spread);
+        const x0 = isSuper ? (345 - 385 * spread) : (340 - 340 * spread);
+        const ribbons = isSuper ? AUR_RIBBONS_SUPER : AUR_RIBBONS_ELSA;
+        const intensity = Math.max(auroraShow, superShow * 1.12);
+        aurA.setTransform(1, 0, 0, 1, 0, 0);
+        aurA.clearRect(0, 0, aurOffA.width, aurOffA.height);
+        aurA.globalCompositeOperation = 'screen';
+        for (let r = 0; r < ribbons.length; r++) {
+          const rb = ribbons[r];
+          aurA.fillStyle = ribbonGrad(rb);
+          const steps = 80;
+          const colW = (wSpan / steps) * 1.45;
+          for (let i = 0; i < steps; i++) {
+            const u = i / (steps - 1);
+            const x = x0 + u * wSpan;
+            const envX = Math.sin(u * Math.PI);
+            const yTop = rb.yBase + Math.sin(x * rb.freq + now * rb.spd + r * 1.7) * rb.amp + Math.cos(x * rb.freq * .5 - now * .6) * 18;
+            const colH = rb.h * (.65 + .35 * Math.sin(u * 9 + now * 1.8 + r));
+            const alpha = clamp(rb.a * intensity * envX * (.75 + .25 * Math.sin(u * 14 - now * 2.4 + r)), 0, .85);
+            if (alpha <= .01) continue;
+            aurA.globalAlpha = alpha;
+            aurA.setTransform(AUR_S, 0, 0, AUR_S * (colH + 30), AUR_S * (x - colW * .5), AUR_S * (yTop - 30));
+            aurA.fillRect(0, 0, colW, 1);
+          }
+        }
+        aurA.setTransform(1, 0, 0, 1, 0, 0);
+        aurA.globalAlpha = 1;
+        aurB.clearRect(0, 0, aurOffB.width, aurOffB.height);
+        aurB.filter = `blur(${(10 * AUR_S).toFixed(1)}px)`;
+        aurB.drawImage(aurOffA, 0, 0);
+        aurB.filter = 'none';
+        cBack.save();
+        cBack.globalCompositeOperation = 'screen';
+        cBack.drawImage(aurOffB, 0, 0, W, H);
+        cBack.restore();
+
+        // 엘사 오로라 눈가루 스폰
+        if (auroraShow > .02) {
+          const spawnN = Math.round(11 * auroraShow);
+          const dustCols = ['#ffffff', '#c8f8ff', '#a2ffe8', '#e5d4ff', '#fff8d4'];
+          for (let k = 0; k < spawnN; k++) {
+            const u = Math.random();
+            const px = x0 + u * wSpan;
+            const py = 130 + Math.sin(px * .0042 + now * 1.15) * 44 + Math.random() * 140;
+            auroraDust.push({
+              x: px, y: py,
+              vx: (Math.random() - .5) * 26,
+              vy: 38 + Math.random() * 58,
+              r: 1.4 + Math.random() * 3.0,
+              col: dustCols[(Math.random() * dustCols.length) | 0],
+              ph: Math.random() * 6.28,
+              age: 0,
+              maxAge: 2.8 + Math.random() * 2.4,
+              star: Math.random() < .24
+            });
+          }
+          if (auroraDust.length > 680) auroraDust.splice(0, auroraDust.length - 680);
+        }
+
+        // 꼭대기 눈결정 클릭 초특급 오로라: 찬란한 금가루 · 은가루 폭포 & 별빛 폭발!
+        if (superShow > .02) {
+          const goldCols = ['#ffe375', '#ffd038', '#fff5b8', '#ffbb28', '#ffdf78'];
+          const silverCols = ['#ffffff', '#e6f5ff', '#cde6ff', '#f0f8ff', '#b8deff'];
+          const spawnGS = Math.round(24 * superShow);
+          for (let k = 0; k < spawnGS; k++) {
+            const isGold = (k % 2 === 0);
+            const fromCrown = (k % 5 === 0);
+            const px = fromCrown ? (345 + (Math.random() - .5) * 40) : (Math.random() * W);
+            const py = fromCrown ? (58 + (Math.random() - .5) * 26) : (40 + Math.random() * 260);
+            const ang = Math.random() * Math.PI * 2;
+            auroraDust.push({
+              x: px, y: py,
+              vx: fromCrown ? (Math.cos(ang) * (70 + Math.random() * 150)) : ((Math.random() - .5) * 48),
+              vy: fromCrown ? (Math.sin(ang) * 40 + 45 + Math.random() * 65) : (46 + Math.random() * 78),
+              r: 1.8 + Math.random() * 3.6,
+              col: isGold ? goldCols[(Math.random() * goldCols.length) | 0] : silverCols[(Math.random() * silverCols.length) | 0],
+              ph: Math.random() * 6.28,
+              age: 0,
+              maxAge: 3.0 + Math.random() * 2.5,
+              star: Math.random() < .42
+            });
+          }
+          if (auroraDust.length > 720) auroraDust.splice(0, auroraDust.length - 720);
+        }
+      }
+
+      if (!auroraDust.length) return;
+      cFront.save();
+      let keep = 0;
+      for (let i = 0; i < auroraDust.length; i++) {
+        const d = auroraDust[i];
+        d.age += dt;
+        d.x += (d.vx + Math.sin(now * 2.6 + d.ph) * 22) * dt;
+        d.y += d.vy * dt;
+        const life = 1 - d.age / d.maxAge;
+        if (life <= 0 || d.y > H + 20) continue;
+        auroraDust[keep++] = d;
+        const tw = .55 + .45 * Math.sin(now * 8 + d.ph);
+        cFront.globalAlpha = Math.min(1, d.age * 3) * life * tw;
+        const s = d.star ? d.r * 2.1 : d.r * 2.2;
+        cFront.drawImage(d.star ? starSprite(d.col) : glowSprite(d.col), d.x - s, d.y - s, s * 2, s * 2);
+      }
+      auroraDust.length = keep;
+      cFront.restore();
+    }
+
+    // ── 베이스 쿵 타격 시 소나무 · 잣나무에 쌓인 눈이 아래로 조금씩 떨어지는 파티클 ──
+    const shedFlakes = [];
+    let lastShedNow = performance.now() / 1000, shedDrawn = false;
+    function onBassKick(strength) {
+      if (!trees || !trees.length) return;
+      const str = clamp(strength || .5, .15, 1);
+      for (let i = 0; i < trees.length; i++) {
+        const p = trees[i];
+        const anchors = p.snowAnchors;
+        if (!anchors || !anchors.length) continue;
+        // 타격 세기에 비례해 나무마다 2~5개의 작은 눈송이 / 눈가루가 가지에서 떨어짐
+        const count = Math.max(2, Math.round((p.back ? 2.0 : 4.0) * str + (Math.random() < str ? 1 : 0)));
+        for (let k = 0; k < count; k++) {
+          if (shedFlakes.length > 320) shedFlakes.shift();
+          const a = anchors[(Math.random() * anchors.length) | 0];
+          const spread = (a.rx || p.H * .2) * .78;
+          const sx = p.x + a.x + (Math.random() * 2 - 1) * spread;
+          const sy = p.y + a.y + (Math.random() - .2) * 8;
+          shedFlakes.push({
+            x: sx,
+            y: sy,
+            groundY: p.y + 6 + Math.random() * 6,
+            vx: (Math.random() - .5) * (16 + 22 * str),
+            vy: 18 + Math.random() * 26 + 20 * str,
+            r: (p.back ? 2.1 : 2.8) + Math.random() * (p.back ? 2.2 : 3.2),
+            alpha: (p.back ? .62 : .94) * (.78 + .22 * str),
+            ph: Math.random() * Math.PI * 2,
+            sway: 9 + Math.random() * 14,
+            age: 0,
+            maxAge: 1.6 + Math.random() * 1.1
+          });
+        }
+      }
+    }
+
+    function updateTreeSnowShed(now) {
+      const dt = clamp(now - lastShedNow, 0, .06);
+      lastShedNow = now;
+      // 떨어지는 눈이 없으면 빈 캔버스를 매 프레임 다시 지우지 않는다
+      if (!shedFlakes.length) {
+        if (shedDrawn) { ctxTreeSnow.clearRect(0, 0, W, H); shedDrawn = false; }
+        return;
+      }
+      ctxTreeSnow.clearRect(0, 0, W, H);
+      shedDrawn = true;
+      for (let i = shedFlakes.length - 1; i >= 0; i--) {
+        const f = shedFlakes[i];
+        f.age += dt;
+        f.vy = Math.min(130, f.vy + 72 * dt);
+        f.vx *= (1 - 1.4 * dt);
+        f.x += (f.vx + Math.sin(now * 4.5 + f.ph) * f.sway) * dt;
+        f.y += f.vy * dt;
+        const nearGround = clamp((f.groundY - f.y) / 18, 0, 1);
+        const lifeFade = clamp(1 - f.age / f.maxAge, 0, 1);
+        const a = f.alpha * Math.min(nearGround, lifeFade);
+        if (a <= .02 || f.y >= f.groundY + 2 || f.age >= f.maxAge) {
+          shedFlakes.splice(i, 1);
+          continue;
+        }
+        // 흰 슬라이드 바탕에서도 또렷하게 보이도록 맑은 겨울 하늘빛 그림자 테두리 + 뽀얀 흰 눈 중심
+        ctxTreeSnow.fillStyle = `rgba(122,176,228,${(a * .82).toFixed(3)})`;
+        ctxTreeSnow.beginPath();
+        ctxTreeSnow.arc(f.x, f.y + .8, f.r * 1.18, 0, Math.PI * 2);
+        ctxTreeSnow.fill();
+        ctxTreeSnow.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+        ctxTreeSnow.beginPath();
+        ctxTreeSnow.arc(f.x, f.y, f.r * .9, 0, Math.PI * 2);
+        ctxTreeSnow.fill();
+      }
+    }
 
     // 무대 중심 좌표 (1600×900 하단 중앙 — 산타 · 루돌프 3인 무대와 왼쪽 썰매 정차 공간 분리)
     const CX = clamp(so.x + 75, 810, 860);
@@ -823,7 +1740,19 @@
       c.stroke();
     }
 
-    function drawSnowLayer(c, flakes, density, timeSec, gust, swirlInfo, trailInfo) {
+    // 렉 방지(2026-12-11): 솜송이 함박눈 · 황금 별빛 궤적은 미리 그린 빛망울 그림을 globalAlpha 로 찍는다
+    // (종전: 매 프레임 눈송이 최대 540개 + 궤적 72개마다 원형 그라데이션 생성)
+    const mkGlowSprite = stops => {
+      const S = 64, cv = document.createElement('canvas'); cv.width = cv.height = S;
+      const x = cv.getContext('2d'), h = S / 2, g = x.createRadialGradient(h, h, 0, h, h, h);
+      stops.forEach(([o, col]) => g.addColorStop(o, col));
+      x.fillStyle = g; x.beginPath(); x.arc(h, h, h, 0, Math.PI * 2); x.fill();
+      return cv;
+    };
+    const flakeSprite = mkGlowSprite([[0, 'rgba(255,255,255,1)'], [.56, 'rgba(244,251,255,.86)'], [1, 'rgba(225,242,255,0)']]);
+    const trailSprite = mkGlowSprite([[0, 'rgba(255,252,220,.98)'], [.45, 'rgba(255,216,96,.64)'], [1, 'rgba(255,212,92,0)']]);
+
+    function drawSnowLayer(c, flakes, density, timeSec, gust, swirlInfo, trailInfo, fallScale) {
       c.clearRect(0, 0, W, H);
       // 썰매 비행 시 황금 별빛 마법 궤적 (원경 레이어)
       if (trailInfo && trailInfo.active) {
@@ -837,19 +1766,16 @@
           const jy = Math.cos(k * 5.1 + timeSec * 4) * (6 + k * .5);
           const rad = (6.2 - k * .072) * (1 + .28 * Math.sin(timeSec * 12 + k));
           if (rad <= .4) continue;
-          const grad = c.createRadialGradient(pt.x + jx, pt.y + jy, 0, pt.x + jx, pt.y + jy, rad * 2.6);
-          grad.addColorStop(0, `rgba(255,252,220,${(fade * .98).toFixed(3)})`);
-          grad.addColorStop(.45, `rgba(255,216,96,${(fade * .64).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(255,212,92,0)');
-          c.fillStyle = grad;
-          c.beginPath(); c.arc(pt.x + jx, pt.y + jy, rad * 2.6, 0, Math.PI * 2); c.fill();
+          const rr = rad * 2.6;
+          c.globalAlpha = clamp(fade, 0, 1);
+          c.drawImage(trailSprite, pt.x + jx - rr, pt.y + jy - rr, rr * 2, rr * 2);
         }
         c.restore();
       }
       if (density <= .01) return;
 
       const wrapW = W + 180, wrapH = H + 140;
-      const fallBoost = 1 + .52 * Math.max(0, density - .65);
+      const fallBoost = (1 + .52 * Math.max(0, density - .65)) * (fallScale || 1);
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         const show = clamp((density - f.threshold) * 2.8, 0, 1);
@@ -872,20 +1798,18 @@
         if (f.crystal && r > 7.5) {
           c.save();
           c.translate(x, y); c.rotate(timeSec * f.rotSpd + f.ph);
-          c.strokeStyle = `rgba(255,255,255,${(a * .92).toFixed(3)})`;
+          c.globalAlpha = clamp(a * .92, 0, 1);
+          c.strokeStyle = '#ffffff';
           c.lineWidth = Math.max(1.2, r * .13); c.lineCap = 'round';
           drawCrystal(c, r * 1.04);
           c.restore();
         } else {
           // 푹신한 솜송이 함박눈 (밝은 코어 + 뽀송한 바깥 광채)
-          const g2 = c.createRadialGradient(x, y, 0, x, y, r);
-          g2.addColorStop(0, `rgba(255,255,255,${a.toFixed(3)})`);
-          g2.addColorStop(.56, `rgba(244,251,255,${(a * .86).toFixed(3)})`);
-          g2.addColorStop(1, 'rgba(225,242,255,0)');
-          c.fillStyle = g2;
-          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+          c.globalAlpha = clamp(a, 0, 1);
+          c.drawImage(flakeSprite, x - r, y - r, r * 2, r * 2);
         }
       }
+      c.globalAlpha = 1;
     }
 
     // 공통 팝핀 자세 계산기 (산타 센터 + 루돌프 좌우가 정확히 같은 각도로 칼군무!)
@@ -965,11 +1889,47 @@
       return Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI;
     };
 
-    let active = false, lastState = null;
+    let active = false, lastState = null, carolTriggered = false;
+    let directCarol = false, snowPaused = false, snowMix = 1;
+
+    // 1쪽 '정필수 상무' 클릭 단축 동작:
+    //   1회 클릭 → 즉시 캐럴 음악 전환 + 크리스마스 트리 완성 · 왼쪽 겨울왕국 얼음의 성 생성 시작
+    //   2회 클릭 → 눈내림 멈춤 / 3회 클릭 → 다시 눈이 아래로 내림 (반복 토글)
+    const signEl = sec.querySelector('.herosign');
+    if (signEl) {
+      if (signEl._xmasClick) signEl.removeEventListener('click', signEl._xmasClick);
+      if (signEl._xmasDown) signEl.removeEventListener('pointerdown', signEl._xmasDown);
+      const onNameDown = e => {
+        if (!e.target.closest('img, .kh') && e.target.closest('.cv-jps, span')) e.stopPropagation();
+      };
+      const onNameClick = e => {
+        if (e.target.closest('img, .kh')) return;
+        if (!e.target.closest('.cv-jps, span')) return;
+        e.stopPropagation();
+        const ca = window.__coverAudio;
+        if (ca && ca.isCarol && ca.isCarol()) {
+          snowPaused = !snowPaused;
+        } else if (ca && ca.startCarol) {
+          directCarol = true;
+          snowPaused = false;
+          snowMix = 1;
+          carolTriggered = true;
+          ca.startCarol(true);
+        }
+      };
+      signEl._xmasDown = onNameDown;
+      signEl._xmasClick = onNameClick;
+      signEl.addEventListener('pointerdown', onNameDown);
+      signEl.addEventListener('click', onNameClick);
+    }
 
     function hideAll() {
       if (!active) return;
       active = false;
+      carolTriggered = false;
+      directCarol = false;
+      snowPaused = false;
+      snowMix = 1;
       skyEl.setAttribute('opacity', '0');
       starsG.setAttribute('opacity', '0');
       spotEl.setAttribute('opacity', '0');
@@ -982,19 +1942,144 @@
       snowFrontCv.style.display = 'none';
       ctxBack.clearRect(0, 0, W, H);
       ctxFront.clearRect(0, 0, W, H);
+      stopAuroraSfx();
+      auroraDust.length = 0;
+      if (iceCastle) iceCastle.render(0, 0);
+      if (treeDeco) treeDeco.render(0, 0);
       if (santaInSleigh) { stageSvg.appendChild(santa.g); santaInSleigh = false; }
       lastState = null;
     }
 
     function update(sq, sLen, ph, env, shake, bass, mix, now) {
+      // 베이스 쿵 타격 시 소나무 · 잣나무 눈 떨어짐은 곡 전체 구간에서 항상 업데이트
+      updateTreeSnowShed(now);
+
+      const ca = window.__coverAudio;
+      const carolEl = window.__coverCarol;
+      const carolOn = !!(ca && ca.isCarol && ca.isCarol() && carolEl);
+
+      // 산타 썰매가 이륙하는 순간(sq >= 28.8) 환상적인 크리스마스 캐럴 음악으로 부드럽게 전환!
+      if (sq < 20) carolTriggered = false;
+      if (!carolOn && !carolTriggered && sq >= 28.8 && sq < 45 && mix > .2 && ca && ca.startCarol) {
+        carolTriggered = true;
+        ca.startCarol();
+      }
+
+      // 캐럴 모드 중에는 캐럴 재생 시각(ct)으로 썰매 퇴장 → 소나무·잣나무 크리스마스 트리 성장·장식 → 잔잔한 함박눈 피날레를 구동
+      if (carolOn) {
+        const ct = carolEl.currentTime || 0;
+        const cdur = (carolEl.duration && isFinite(carolEl.duration) && carolEl.duration > 5) ? carolEl.duration : 173.17;
+        if (!active) {
+          active = true;
+          snowBackCv.style.display = '';
+          snowFrontCv.style.display = '';
+        }
+        const fadeOut = ct > cdur - 2.6 ? 1 - sm((ct - (cdur - 2.6)) / 2.6) : 1;
+        const master = fadeOut;
+
+        // 밤하늘 · 반짝이는 별 · 눈 언덕
+        skyEl.setAttribute('opacity', (.80 * master).toFixed(3));
+        starsG.setAttribute('opacity', (.92 * master).toFixed(3));
+        stars.forEach(st => st.e.setAttribute('opacity', (.42 + .58 * Math.sin(ct * 2.1 + st.ph0)).toFixed(2)));
+        driftEl.setAttribute('opacity', (.92 * master).toFixed(3));
+        spotEl.setAttribute('opacity', (directCarol ? 0 : clamp(.65 * (1 - sm(ct / 2.4)) * master, 0, 1)).toFixed(3));
+
+        // 1. 썰매 + 산타 + 루돌프 하늘 비상 퇴장 (ct = 0 ~ 4.4초, 이름 클릭 즉시 전환 시 생략)
+        const flightU = directCarol ? 9 : (ct / 4.2);
+        const inFlight = !directCarol && flightU < 1.18;
+        const phC = 197 + ct * 2.5;
+        if (inFlight) {
+          const pt = sleighFlightPos(flightU);
+          const slX = pt.x, slY = pt.y, slRot = sleighFlightRot(flightU) * .68;
+          const slScale = lerp(.92, .76, clamp(flightU, 0, 1));
+          const slAir = clamp(flightU * 3, 0, 1);
+
+          if (!santaInSleigh) { sleigh.seatSlot.appendChild(santa.g); santaInSleigh = true; }
+          sleigh.g.setAttribute('opacity', master.toFixed(3));
+          sleigh.g.setAttribute('transform', `translate(${slX.toFixed(1)} ${slY.toFixed(1)}) rotate(${slRot.toFixed(1)}) scale(${slScale.toFixed(3)})`);
+          sleigh.shd.setAttribute('opacity', (.34 * (1 - slAir)).toFixed(2));
+
+          const wv = Math.sin(ct * Math.PI * 2.4);
+          santa.g.setAttribute('opacity', master.toFixed(3));
+          santa.g.setAttribute('transform', 'translate(16 -14) scale(.96)');
+          santa.render({
+            yaw: .68, tilt: -4, hipX: 0, crouch: 1.5, chestPop: 0, hdx: 0, hdy: 0, hdTilt: 0,
+            laU: 42, laE: 74, raU: -142 + 16 * wv, raE: -156 + 34 * wv,
+            lfx: -13, lfy: 0, rfx: 13, rfy: 0, brow: -4, mouth: .95, spark: 0,
+            pomSide: -1, wind: 1.3, inv: 0, spin: 0, seated: 1, hop: 0, env: 0, ph: phC
+          });
+
+          const harnessPts = [];
+          rudolphs.forEach((rd, idx) => {
+            const leadU = flightU + (idx === 0 ? .098 : .168);
+            const rpt = sleighFlightPos(leadU);
+            const rx = rpt.x, ry = rpt.y + (idx === 0 ? 8 : -8);
+            const rRot = sleighFlightRot(leadU) * .68;
+            const rScale = lerp(1.12, .90, clamp(flightU, 0, 1));
+            const galPhase = ct * Math.PI * 5.2 + idx * 1.35;
+            const rHop = Math.sin(galPhase) * 6;
+            rd.g.setAttribute('opacity', master.toFixed(3));
+            rd.g.setAttribute('transform', `translate(${rx.toFixed(1)} ${(ry - rHop).toFixed(1)}) rotate(${rRot.toFixed(1)}) scale(${rScale.toFixed(3)})`);
+            const hp = rd.render({
+              quad: 1, yaw: 1.48, tilt: 0, hipX: 0, crouch: 1.5, chestPop: 0, hdx: 0, hdy: 0, hdTilt: 0,
+              laU: -36, laE: -64, raU: 36, raE: 64, lfx: -13, lfy: 0, rfx: 13, rfy: 0,
+              brow: -5, tailWag: 6 * Math.sin(ct * 4), galPhase, airGal: true, airShadow: 1 - slAir, env: .15, ph: phC
+            });
+            const rad = rRot * D2R, cR = Math.cos(rad), sR = Math.sin(rad);
+            harnessPts.push({
+              x: rx + (hp.harnessX * rScale * cR - hp.harnessY * rScale * sR),
+              y: (ry - rHop) + (hp.harnessX * rScale * sR + hp.harnessY * rScale * cR)
+            });
+          });
+          const rad = slRot * D2R, cR = Math.cos(rad), sR = Math.sin(rad);
+          const ax = slX + (66 * slScale * cR - (-40) * slScale * sR);
+          const ay = slY + (66 * slScale * sR + (-40) * slScale * cR);
+          reinsG.setAttribute('opacity', (.92 * master).toFixed(3));
+          reinLines.forEach((ln, idx) => {
+            const p = harnessPts[idx];
+            ln.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)}Q${((ax + p.x) * .5).toFixed(1)} ${((ay + p.y) * .5 + 14).toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+          });
+        } else {
+          sleigh.g.setAttribute('opacity', '0');
+          santa.g.setAttribute('opacity', '0');
+          reinsG.setAttribute('opacity', '0');
+          rudolphs.forEach(r => r.g.setAttribute('opacity', '0'));
+        }
+
+        // 2. 소나무 · 잣나무가 더 크고 정교한 크리스마스 트리로 완성 + 왼쪽 거대한 겨울왕국 얼음의 성이 천천히 결정화!
+        const ctBuild = directCarol ? (ct + 1.8) : ct;
+        const treeGrow = sm((ctBuild - 1.6) / 8.2) * master;
+        if (treeDeco) treeDeco.render(treeGrow, ctBuild);
+        const castleState = iceCastle ? iceCastle.render(ctBuild, master, now) : { auroraShow: 0 };
+
+        // 3. 잔잔하게 내리는 함박눈 (정필수 상무 재클릭 시 눈내림 멈춤 ↔ 다시 내림 토글)
+        snowMix += ((snowPaused ? 0 : 1) - snowMix) * .08;
+        if (snowMix < .005 && snowPaused) snowMix = 0;
+        const calmU = sm((ctBuild - 2.5) / 5.5);
+        const snowDensity = lerp(1.55, 1.38, calmU) * master * snowMix;
+        const fallScale = lerp(.92, .48, calmU);
+        const gust = lerp(.55, .10, calmU) + .08 * Math.sin(ct * .45);
+        const timeSec = 80.0 + ct * lerp(.95, .62, calmU);
+        const trailInfo = flightU < 1.32 ? { active: true, fn: sleighFlightPos, uEnd: flightU, alpha: master * (1 - sm((flightU - .95) / .35)) } : null;
+
+        drawSnowLayer(ctxBack, backFlakes, snowDensity, timeSec, gust, null, trailInfo, fallScale);
+        drawSnowLayer(ctxFront, frontFlakes, snowDensity * 1.05, timeSec + .15, gust * 1.1, null, null, fallScale * .95);
+        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now);
+
+        lastState = { phase: inFlight ? 'carol-flight' : 'carol-christmas-tree', carolTime: +ct.toFixed(2), treeGrow: +treeGrow.toFixed(2), snow: +snowDensity.toFixed(2), snowPaused, elsa: !!castleState.elsaActive, superAurora: !!castleState.superActive, aurora: +(castleState.auroraShow || 0).toFixed(2) };
+        return { dim: master, treeGrow, liftTrees: treeGrow > .02, carolActive: true };
+      }
+
       // 활성화 구간: sq = -36 (52.84초) ~ +48 (86.44초 곡 끝)
       const inWindow = sq > -PRE - 4.2 && sq < 48.2 && mix > .02;
-      if (!inWindow) { hideAll(); return 0; }
+      if (!inWindow) { hideAll(); return { dim: 0, treeGrow: 0, liftTrees: false, carolActive: false }; }
       if (!active) {
         active = true;
         snowBackCv.style.display = '';
         snowFrontCv.style.display = '';
       }
+      if (iceCastle) iceCastle.render(0, 0);
+      if (treeDeco) treeDeco.render(0, 0);
 
       // 루프 직전(sq > 45.8, t > 85.56초) 부드러운 정리 + 시작 4박 페이드인
       const fadeIn = sm((sq + PRE + 4) / 4);
@@ -1308,12 +2393,13 @@
       drawSnowLayer(ctxFront, frontFlakes, snowDensity * 1.06, timeSec + .15, gust * 1.18, swirlInfo, null);
 
       lastState = { phase: phaseLabel, sq: +sq.toFixed(2), snow: +snowDensity.toFixed(2), santa: { x: +sx.toFixed(0), y: +syPos.toFixed(0), inv: +sInv.toFixed(0), spin: sSpin, seated: +sSeated.toFixed(2) }, sleigh: { x: +slX.toFixed(0), y: +slY.toFixed(0), op: +slOp.toFixed(2) } };
-      return master;
+      return { dim: master, treeGrow: 0, liftTrees: false, carolActive: false };
     }
 
     return {
-      layers: [bgSvg, snowBackCv, stageSvg, snowFrontCv],
+      layers: [treeSnowCv, bgSvg, iceCastleSvg, snowBackCv, stageSvg, snowFrontCv],
       update,
+      onBassKick,
       hide: hideAll,
       state: () => lastState
     };

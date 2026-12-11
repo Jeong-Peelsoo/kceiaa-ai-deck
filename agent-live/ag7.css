@@ -361,10 +361,10 @@ h2.htop em.g{background:linear-gradient(90deg,#00A040,#13a3a0 55%,#1565C0);-webk
   box-shadow:0 10px 26px rgba(0,0,0,.3);opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none}
 .vfull .vhint.on{opacity:1;transform:none;animation:vpPulse 1.6s ease-in-out infinite}
 @keyframes vpPulse{50%{box-shadow:0 0 0 10px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.3)}}
-/* 조작부 — 멈춰 있거나 마우스를 움직이면 보임 */
+/* 조작부 — 마우스 · 키보드 동작이 있을 때만 잠깐 보이고 동작이 없으면 빠르게 사라짐 */
 .vfull .vctl{position:absolute;left:0;right:0;bottom:0;padding:14px 28px 16px;background:linear-gradient(transparent,rgba(5,9,11,.92) 38%);
-  display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;gap:10px 16px;align-items:center;opacity:0;transition:opacity .35s}
-.vfull.paused .vctl,.vfull.awake .vctl{opacity:1}
+  display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;gap:10px 16px;align-items:center;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.vfull.awake .vctl{opacity:1;pointer-events:auto}
 .vfull .vctl .pp{grid-row:2;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:17px;font-weight:700;cursor:pointer}
 .vfull .vctl .chs{grid-column:1/5;display:flex;gap:6px;overflow:hidden}
 .vfull .vctl .chs button{flex:0 1 auto;white-space:nowrap;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#c9d6db;
