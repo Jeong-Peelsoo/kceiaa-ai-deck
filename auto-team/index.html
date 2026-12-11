@@ -42,6 +42,10 @@
   /* 웨비나 덱 영상 층 안에서 — 쪽 번호를 감추고, 맺음 뒤 빈 장은 무대 끝 색(2026-12-11) */
   .chrome-page { display: none !important; }
   .slide.auto-end { background: #02050f; }
+  /* 참여자 명단 장(0단계)을 걷는다(2026-12-11 사용자 지시 — 팀 정보 페이지 제거) — 머리 · 지구 그림 · 명단 칸을 감추고 무대 끝 색으로 둔다.
+     명단 칸은 DOM 에 남긴다(이름 · 직급 · 부서 글자는 빌드에서 지웠다) — 1단계 소용돌이 모래가 그 칸 모양을 뽑아 쓴다 */
+  .slide.team { background: #02050f; }
+  .slide.team > :not(.thx) { visibility: hidden !important; }
 </style>
 </head>
 <body>
@@ -49,7 +53,7 @@
 
   <section class="slide team" data-layout="index" data-title="TEAM">
     <img class="index-corner" src="assets/img/index-globe.jpg" alt="" style="left: auto; right: 64px; top: 4px; width: auto; height: 250px; object-fit: contain">
-    <div class="depts"><div class="dept" style="--n:2; --cols:2"><div class="dh"><b>환경평가부</b></div><ul class="mem" data-stagger="45" data-stagger-start="300"><li class="lead"><b>정필수</b><span>상무</span></li><li><b>김권용</b><span>이사</span></li><li><b>김규태</b><span>부장</span></li><li><b>박병준</b><span>부장</span></li><li><b>김승하</b><span>차장</span></li><li><b>노태균</b><span>과장</span></li><li><b>홍승완</b><span>과장</span></li><li><b>권혁준</b><span>대리</span></li><li><b>김지현</b><span>대리</span></li><li><b>고병건</b><span>사원</span></li><li><b>김지성</b><span>사원</span></li></ul></div><div class="dept" style="--n:1; --cols:1"><div class="dh"><b>지반터널부</b></div><ul class="mem" data-stagger="45" data-stagger-start="300"><li><b>김대호</b><span>이사</span></li><li><b>송주상</b><span>과장</span></li><li><b>윤정민</b><span>사원</span></li></ul></div></div>
+    <div class="depts"><div class="dept" style="--n:2; --cols:2"><div class="dh"><b></b></div><ul class="mem" data-stagger="45" data-stagger-start="300"><li class="lead"><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li></ul></div><div class="dept" style="--n:1; --cols:1"><div class="dh"><b></b></div><ul class="mem" data-stagger="45" data-stagger-start="300"><li><b></b><span></span></li><li><b></b><span></span></li><li><b></b><span></span></li></ul></div></div>
     <i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i><i class="step" hidden></i>   <!-- 단계 여덟 — 룰렛 · 프로그램 여섯 · 맺음(kh-team-orbit.js 가 data-step-now 를 읽는다) -->
     <aside class="notes">참여자 — 환경평가부 → 지반터널부, 부서 안은 직급순(2026-11-19 사용자 지시). 명단은 참여자소개넣기/참여자.txt. 다음 키 1 — 이름 소용돌이 → 룰렛 · 홀로그램 로봇이 여는 말(약 6초). 이때부터 배경음악 · 나레이션(여성 · 남성 교대)과 함께 여섯 프로그램이 스스로 이어진다(약 2분). 다음 키는 바로 다음 프로그램, 이전 키는 되돌아가며 자동 진행을 멈춘다. 2 EcoFlow AI(a 지역개황도면 → b 개념도 → c 보고서 이어서) · 3 강우예측서비스 · 4 BuildingBaseMap · 5 소음 · 진동 · 6 조사이행검증 · 7 도면 작성 지원. 8 맺음 — 전신 로봇이 맺는 말을 하고 사라지면 SDGs 지구가 커져 룰렛 위에서 돈다(약 22초). 그다음 키를 누르면 지구가 홀로그램 모래바람으로 흩어지면서 3쪽으로 넘어간다(약 3초. 한 번 더 누르면 바로 넘어간다). 창 안의 화면은 실제 프로그램을 진천읍 자료로 돌려 찍은 것이다. 소음 시나리오 420개는 102 CUDA 엔진 계산값이다. 사업지구 · 소음 교통량 · 조사 기록 · EcoFlow 조회와 답변 흐름은 시연용이다.</aside>
   </section>
