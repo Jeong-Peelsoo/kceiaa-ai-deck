@@ -357,6 +357,8 @@ function groveDance(trees) {
   const xs = trees.map(p => p.x).sort((a, b) => a - b), xm = (xs[5] + xs[6]) / 2;
   const home = so.sway.nextSibling, svg = so.sway.parentNode;
   const xmas = window.createCoverChristmas ? window.createCoverChristmas({ trees, so, svg, sec: svg.parentNode, NS, B, NB }) : null;
+  const treeHits = xmas && B && B.treeKicks;
+  let treeIndex = 0;
   const lamp = xmas ? null : document.createElementNS(NS, 'ellipse');   // 독무 발밑 조명
   if (lamp) { lamp.setAttribute('fill', '#ffd84d'); lamp.setAttribute('opacity', '0'); svg.insertBefore(lamp, svg.firstChild); }
   const soloRig = xmas ? null : createPineSolo(so, NS);
@@ -393,7 +395,7 @@ function groveDance(trees) {
     let ph = 0, env = 0, shake = 0, bass = 0, q = 0, m1 = 'calm', m0 = 'calm', u = 1, sp = 0, sq = 0, kickHit = 0;
     if (on) {
       const t = bg.currentTime;
-      if (t < last) { bi = 0; ki = 0; kT = -9; }   // 되풀이 · 되감기
+      if (t < last) { bi = 0; ki = 0; treeIndex = 0; kT = -9; }   // 되풀이 · 되감기
       last = t;
       while (bi < beats.length - 1 && beats[bi + 1] <= t) bi++;
       ph = bi + (t - beats[bi]) / ((beats[bi + 1] || beats[bi] + per0) - beats[bi]);   // 박 수(소수)
@@ -413,6 +415,22 @@ function groveDance(trees) {
     if (!xmas && (sp > .3) !== front) { front = !front; svg.insertBefore(so.sway, front ? null : home); }   // 앞으로 나서면 맨 앞에 그린다
     const live = (m1 === 'calm' ? u : 0) + (m0 === 'calm' ? 1 - u : 0);   // 잔잔한 마디에서는 바람이 돌아온다
     const sLen = (SO ? SO[1] - SO[0] : 4) * NB;
+    // 산타 안무는 기존 박자를 유지하고, 두 수종과 가지에서 떨어지는 눈만 실제 킥에 맞춘다.
+    let treeEnv = env, treeShake = shake;
+    if (treeHits && on) {
+      kickHit = treeEnv = treeShake = 0;
+      while (treeIndex < treeHits.length && treeHits[treeIndex][0] <= last) {
+        const [at, strength] = treeHits[treeIndex++];
+        if (last - at < .1) kickHit = strength;
+      }
+      if (treeIndex) {
+        const [at, strength] = treeHits[treeIndex - 1];
+        const age = last - at;
+        // 첫 30 ms 동안 눌림을 유지하고 다음 연타 전에 복귀한다.
+        treeEnv = Math.sqrt(strength) * Math.exp(-Math.max(0, age - .03) / .068);
+        treeShake = treeEnv * Math.sin(2 * Math.PI * 10 * age);
+      }
+    }
     if (xmas && kickHit > .15 && xmas.onBassKick) xmas.onBassKick(kickHit);
     const xmRes = xmas ? xmas.update(on && SO ? sq : -999, sLen, ph, env, shake, bass, mix, now) : 0;
     const xmDim = typeof xmRes === 'object' ? (xmRes.dim || 0) : xmRes;
@@ -423,7 +441,7 @@ function groveDance(trees) {
       const back = p.back ? .7 : 1, sgn = n % 2 ? 1 : -1;   // 뒷줄(먼 나무)은 작게
       const wind = sgn * (1.2 + (n % 3) * .4) * Math.sin(now * Math.PI / (2.4 + (n % 4) * .5) + n);
       const a = move(m0, p, n, ph, q + NB), b = move(m1, p, n, ph, q);
-      let rot = wind * (1 - mix * .75 * (1 - live)) + mix * (a[0] + (b[0] - a[0]) * u + sgn * shake * .5);
+      let rot = wind * (1 - mix * .75 * (1 - live)) + mix * (a[0] + (b[0] - a[0]) * u + sgn * treeShake * .5);
       let hop = mix * (a[1] + (b[1] - a[1]) * u), S = 1, flip = 1, my = 0, hit = 1;
       if (xmGrow > .001) {
         // 캐럴 피날레 — 소나무 · 잣나무가 더 크고 웅장한 크리스마스 트리로 자라며 잔잔한 겨울 바람에 살랑인다
@@ -450,7 +468,7 @@ function groveDance(trees) {
         const dimAmt = xmDim * (1 - xmGrow);
         p.sway.setAttribute('opacity', (baseOp * (1 - .38 * dimAmt)).toFixed(2));
       } else if (sp > 0 || dim) p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .48 * sp)).toFixed(2));   // 독무 동안 백댄서는 더 은은해져 독무 소나무의 팔다리 동작이 선명히 읽힌다
-      const sy = 1 - mix * env * .05 * back * hit, sx = 1 + mix * env * .028 * back * hit, dx = mix * shake * 1.3 * back * hit;
+      const sy = 1 - mix * treeEnv * .05 * back * hit, sx = 1 + mix * treeEnv * .028 * back * hit, dx = mix * treeShake * 1.3 * back * hit;
       p.sway.setAttribute('transform', `translate(${(p.x + dx).toFixed(2)} ${(p.y + my - hop).toFixed(2)}) rotate(${rot.toFixed(3)}) scale(${(S * sx * flip).toFixed(4)} ${(S * sy).toFixed(4)}) translate(${(-p.x).toFixed(2)} ${(-p.y).toFixed(2)})`);
     });
     dim = xmas ? (xmDim > 0 || xmGrow > 0) : sp > 0;

@@ -5,10 +5,11 @@
      -32 ~ -28박 (54.4~56.0초)  산타할아버지가 오른쪽 눈보라 속에서 스웨거 스텝으로 중앙 무대에 등장
      -28 ~ -14박 (56.0~61.6초)  산타 단독 팝핀댄스 — 프레즈노 히트 · 토이맨 로봇 · 부갈루 웨이브 · 루돌프 호출 포즈
      -14 ~  -6박 (61.6~64.8초)  루돌프 2마리가 선물 가득한 눈썰매를 끌고 왼쪽에서 입장 → 썰매 정차, 루돌프 좌우 포진
-      -6 ~  14박 (64.8~72.8초)  산타 센터 + 루돌프 양옆 칼군무 팝핀 — 프레즈노 · 토이맨 · 킹터팅 · 3인 도미노 웨이브 · 스트로브 히트
+      -6 ~  14박 (64.8~72.8초)  산타 센터 + 루돌프 양옆 칼군무 팝핀 — 프레즈노 · 토이맨 · 킹터팅 · 3인 동시 웨이브 · 스트로브 히트
       14 ~  26박 (72.8~77.6초)  클라이막스 — 산타 입체 3D 헤드스핀(와이드 V-스플릿 → 피겨4 가속 스핀 → 킵업 프리즈), 루돌프 양옆 하이프 응원
       26 ~  39박 (77.6~82.8초)  산타가 썰매에 올라타고 루돌프 2마리가 끄는 눈썰매가 황금 별빛을 뿌리며 함박눈 쏟아지는 밤하늘로 비상, 화면 밖으로 퇴장
       39 ~  48박 (82.8~86.4초)  함박눈이 펑펑 쏟아지는 겨울 밤하늘로 마무리 (루프 직전 부드럽게 정리)
+   캐럴이 시작되면 첫 10초간 하늘을 한 바퀴 돌고 가까이에서 인사한다.
    모든 위치와 자세는 박(sq · ph)과 시각의 순수 함수(눈송이도 결정론적 배치 + 연속 흘러내림)라 어느 시각으로 건너뛰어도 같은 장면이 나온다. */
 (function () {
   'use strict';
@@ -109,6 +110,7 @@
       const glove = el('g', {}, ag);
       el('ellipse', { cx: '0', cy: '2.4', rx: '5.4', ry: '5.6', fill: '#1b4a2c', stroke: '#0c2616', 'stroke-width': '1.2' }, glove);
       el('ellipse', { cx: sgn * -4.2, cy: '1.2', rx: '2.6', ry: '2.1', fill: '#225c38', stroke: '#0c2616', 'stroke-width': '.9' }, glove);
+      el('path',{d:'M-3 3Q-2 7 2 6M-2 0L1 1',fill:'none',stroke:'#87c499','stroke-width':.85,'stroke-linecap':'round',opacity:.74},glove);
       el('ellipse', { cx: '-1.2', cy: '.5', rx: '1.8', ry: '1.2', fill: '#479460', opacity: '.45' }, glove);
       return { sgn, g: ag, ao, am, ah, cuff, glove, front: true };
     };
@@ -146,9 +148,25 @@
     const hatBrim = el('path', { d: 'M-16.8-7.6Q0-13.2 16.8-7.6Q17.8-2.4 14.5-1.5Q0-6.2-14.5-1.5Q-17.8-2.4-16.8-7.6Z', fill: 'url(#xmFur)', stroke: '#c5d4e6', 'stroke-width': '1.0' }, hatG);
     const hatPom = el('circle', { r: '5.8', fill: 'url(#xmFur)', stroke: '#c5d4e6', 'stroke-width': '.95' }, hatG);
 
+    // 수염의 결은 고개를 돌릴 때 얼굴 폭을 따라간다.
+    const curls = el('g', {fill:'none','stroke-linecap':'round'}, beardG);
+    for(let i=-5;i<=5;i++){
+      const x = i*2.45, y = 25 - Math.abs(i)*1.9;
+      el('path',{d:`M${x} 10 Q${x+1.6} 14 ${x*.72} ${y-3} t-1 2`,stroke:'#a5b8d1','stroke-width':.82,opacity:.62}, curls);
+      el('path',{d:`M${x-.8} 9 Q${x+1} 15 ${x*.64} ${y}`,stroke:'#fff','stroke-width':1.05}, curls);
+    }
+    el('path',{d:'M-15 -5Q-12 -8 -9 -6T-3 -7T3 -7T9 -6T15 -5',fill:'none',stroke:'white','stroke-width':1.7,'stroke-linecap':'round'},hatG);
+    el('path',{d:'M-12 -10Q-10 -18 -4 -21L-8 -12Z',fill:'#ffaca1',opacity:.42},hatG);
+
     function render(P) {
       const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
       const bx = P.hipX, by = -52 + P.crouch * 1.45;
+        // 회전 중에는 모자 정수리를 지면에 고정하고 몸만 기울인다.
+      const crownY = by - 39 + P.hdy - P.chestPop*.8 - 27.8;
+      const pivotX = bx + P.hdx + sy*1.6 + sy*6;
+      if (P.spin > 0) {
+        po.setAttribute('transform', `rotate(${180+P.tilt}) translate(${-pivotX} ${-crownY})`);
+      } else
       po.setAttribute('transform', `rotate(${(P.tilt + P.inv).toFixed(1)} 0 -58)`);
 
       // 바닥 그림자 & 헤드스핀 회전 링
@@ -172,7 +190,7 @@
         if (legsG.lastChild !== legL.g) legsG.appendChild(legL.g);
       }
       [armL, armR].forEach(ag => {
-        const wf = ag.sgn * sy >= -.08;
+        const wf = Math.abs(P.yaw) < .4 || ag.sgn * sy >= -.08;
         if (wf !== ag.front) { ag.front = wf; (wf ? limbFront : limbBack).appendChild(ag.g); }
       });
 
@@ -182,7 +200,7 @@
         lg.g.setAttribute('display', showLegs ? '' : 'none');
         if (!showLegs) return;
         const ox = bx + lg.sgn * 9.0 * cy, oy = by + 18.5;
-        const fx = fx0 * (Math.abs(cy) * .68 + .32) + sy * (Math.abs(cy) < .4 ? fx0 * .45 : 0);
+        const fx = P.spin ? fx0*cy + sy*lg.sgn*9 : fx0 * (Math.abs(cy) * .68 + .32) + sy * (Math.abs(cy) < .4 ? fx0 * .45 : 0);
         const fy = fy0 - 5.5;
         const bend = Math.abs(sy) > .38 ? -Math.sign(sy) * .68 : -lg.sgn * .26;
         const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 18.5, 18.5, bend);
@@ -233,7 +251,7 @@
       const drawArm = (ag, uDeg, eDeg) => {
         const sx0 = bx + ag.sgn * 18.2 * cy + sy * 2.4, sy0 = yTop + 6.5 - P.chestPop * .35;
         const uR = uDeg * D2R, eR = eDeg * D2R;
-        const projX = P.spin > .2 ? (Math.abs(cy) * .7 + .3) : 1;
+        const projX = P.spin > .2 ? cy : 1;
         const ex = sx0 + 21.5 * Math.sin(uR) * projX + (P.spin > .2 ? sy * 4 : 0), ey = sy0 + 21.5 * Math.cos(uR);
         const wx = ex + 19.5 * Math.sin(eR) * projX + (P.spin > .2 ? sy * 3 : 0), wy = ey + 19.5 * Math.cos(eR);
         const d = `M${sx0.toFixed(1)} ${sy0.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${wx.toFixed(1)} ${wy.toFixed(1)}`;
@@ -248,6 +266,7 @@
       // 머리 · 얼굴 · 풍성한 수염 · 모자 + 찰랑이는 방울
       const hcx = bx + P.hdx + sy * 1.6, hcy = yTop - 13.5 + P.hdy - P.chestPop * .2;
       hd.setAttribute('transform', `translate(${hcx.toFixed(1)} ${hcy.toFixed(1)}) rotate(${P.hdTilt.toFixed(1)})`);
+      skull.setAttribute('opacity', sm((cy+.24)/.45).toFixed(2));
       backHair.setAttribute('cx', (-sy * 3.8).toFixed(1));
 
       if (cy > -.24) {
@@ -260,6 +279,7 @@
         // 풍성한 3단 구름 수염 (박자에 맞춰 살짝 출렁임)
         const bWag = Math.sin(Math.PI * P.ph) * 1.2 + P.env * 2.2;
         const bw2 = 14.5 * fw;
+        curls.setAttribute('transform', `translate(${mx} 0) scale(${fw} ${1+bWag/25})`);
         beardShape.setAttribute('d', `M${(mx - bw2).toFixed(1)} 2.5C${(mx - bw2 - 2.2).toFixed(1)} 13.5 ${(mx - bw2 * .6).toFixed(1)} ${(23 + bWag).toFixed(1)} ${mx.toFixed(1)} ${(25.5 + bWag).toFixed(1)}`
           + `C${(mx + bw2 * .6).toFixed(1)} ${(23 + bWag).toFixed(1)} ${(mx + bw2 + 2.2).toFixed(1)} 13.5 ${(mx + bw2).toFixed(1)} 2.5`
           + `Q${(mx + bw2 * .45).toFixed(1)} 6.8 ${mx.toFixed(1)} 5.2Q${(mx - bw2 * .45).toFixed(1)} 6.8 ${(mx - bw2).toFixed(1)} 2.5Z`);
@@ -297,7 +317,9 @@
       const pomBounce = P.spin > .2 ? 0 : (Math.sin(Math.PI * P.ph) * 2.6 + P.env * 4.0);
       const tipX = P.spin > .2 ? pomDir * 6 : pomDir * (20 + P.wind * 5);
       const tipY = P.spin > .2 ? -22 : (-21.5 + pomBounce);
-      hatCone.setAttribute('d', `M-15.2-8.2C-10-25 4-32 ${tipX.toFixed(1)} ${tipY.toFixed(1)}C${(tipX * .45 + 12).toFixed(1)} -22 15.2-15 15.2-8.2Z`);
+      if (P.spin < .2) {
+        hatCone.setAttribute('d', `M-16 -7Q-14 -14 -11 -18L${tipX} ${tipY}Q3 -36 13 -16L16 -7Z`);
+      } else hatCone.setAttribute('d', `M-15.2-8.2C-10-25 4-32 ${tipX.toFixed(1)} ${tipY.toFixed(1)}C${(tipX * .45 + 12).toFixed(1)} -22 15.2-15 15.2-8.2Z`);
       hatPom.setAttribute('cx', tipX.toFixed(1)); hatPom.setAttribute('cy', tipY.toFixed(1));
 
       // 스파크 파티클 (헤드스핀 · 강타 히트 시)
@@ -378,6 +400,7 @@
         : 'M0 0C4-8 9-16 14-24M6-10L15-13M9-16L4-23M12-20L20-21';
       el('path', { d, fill: 'none', stroke: '#3c1f0d', 'stroke-width': '4.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ag);
       el('path', { d, fill: 'none', stroke: '#7a4925', 'stroke-width': '2.3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ag);
+      el('path',{d,fill:'none',stroke:'#ecc086','stroke-width':.78,'stroke-linecap':'round',transform:'translate(-.5 -.6)'},ag);
       return { sgn, g: ag, front: true };
     };
     const antL = mkAntler(-1), antR = mkAntler(1);
@@ -399,6 +422,11 @@
     };
     const eyeL = mkEye(-1), eyeR = mkEye(1);
 
+    const flank = el('g',{fill:'#fff2cb',opacity:'.78'},bodyG);
+    for(const [x,y,r] of [[-16,-4,1.5],[-11,-7,1.2],[-6,-5,1.5],[-13,0,1],[-7,-1,1.1],[-1,-8,1]])
+      el('ellipse',{cx:x,cy:y,rx:r,ry:r*.7},flank);
+    el('path',{d:'M-8 -7Q-5 -10 -1 -9L-3 -5L0 -3L-1 -7L3 -9Q7 -9 8 -6Q3 -8 0 -1Z',fill:'#ffe5b0',opacity:.48},hd);
+
     let tlFront = false;
 
     function render(P) {
@@ -418,16 +446,18 @@
         if (wf !== lg.front) { lg.front = wf; (wf ? limbFront : limbBack).appendChild(lg.g); }
       });
       [armL, armR].forEach(ag => {
-        const wf = q > .5 ? ag.sgn > 0 : ag.sgn * sy >= -.08;
+        const wf = q > .5 ? ag.sgn > 0 : Math.abs(P.yaw) < .4 || ag.sgn * sy >= -.08;
         if (wf !== ag.front) { ag.front = wf; (wf ? limbFront : limbBack).appendChild(ag.g); }
       });
 
       // 몸통 (이족: 세로 원통 / 사족: 가로로 뻗은 날렵한 사슴 몸통)
-      const dir = sy >= 0 ? 1 : -1;
-      const trx = lerp(13.5 - .8 * Math.abs(sy) + P.chestPop * .35, 25.5, q);
+      const dir = P.airGal ? sy : (sy >= 0 ? 1 : -1);
+      const trx = lerp(13.5 - .8 * Math.abs(sy) + P.chestPop * .35, 14+11.5*Math.abs(dir), q);
       const try0 = lerp(18.2 - P.crouch * .3 + P.chestPop * .25, 13.5, q);
       torso.setAttribute('cx', bx.toFixed(1)); torso.setAttribute('cy', by.toFixed(1));
       torso.setAttribute('rx', trx.toFixed(1)); torso.setAttribute('ry', try0.toFixed(1));
+      flank.setAttribute('transform', `translate(${bx} ${by}) scale(${dir*trx/25.5} ${try0/13.5})`);
+      flank.setAttribute('opacity', (.28+.55*q).toFixed(2));
 
       if (cy > -.28 || q > .5) {
         belly.setAttribute('display', '');
@@ -469,7 +499,7 @@
         if (q > .5) {
           const phase = (P.galPhase || 0) + (lg.sgn > 0 ? .22 : 0);
           const sw = Math.sin(phase), cw = Math.cos(phase);
-          const ox = bx - dir * 16 + lg.sgn * 2, oy = by + 6;
+          const ox = bx - dir * 16 + lg.sgn * (2+5*Math.abs(cy)), oy = by + 6;
           const fx = ox + dir * (-8 + 19 * sw), fy = Math.min(0, -10 + 14 * Math.max(0, cw) - (P.airGal ? 9 : 0));
           const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 19.5, 19.5, -dir * .72);
           const d = `M${ox.toFixed(1)} ${oy.toFixed(1)}L${kx.toFixed(1)} ${ky.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
@@ -495,7 +525,7 @@
         if (q > .5) {
           const phase = (P.galPhase || 0) + Math.PI * .78 + (ag.sgn > 0 ? .24 : 0);
           const sw = Math.sin(phase), cw = Math.cos(phase);
-          const ox = bx + dir * 15 + ag.sgn * 2, oy = by + 4;
+          const ox = bx + dir * 15 + ag.sgn * (2+6*Math.abs(cy)), oy = by + 4;
           const fx = ox + dir * (6 + 21 * sw), fy = Math.min(0, -11 + 15 * Math.max(0, cw) - (P.airGal ? 12 : 0));
           const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 19, 18.5, dir * .68);
           const d = `M${ox.toFixed(1)} ${oy.toFixed(1)}L${kx.toFixed(1)} ${ky.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
@@ -645,6 +675,21 @@
     const defs = el('defs', {}, root);
     const tmp = document.createElementNS(NS, 'svg');
     tmp.innerHTML = `<defs>
+      <linearGradient id="icPrism" x2="1" y2=".13">
+        <stop stop-color="#133367"/><stop offset=".21" stop-color="#38cbe7"/><stop offset=".32" stop-color="#edffff"/>
+        <stop offset=".35" stop-color="#77ccff"/><stop offset=".51" stop-color="#2655ac"/><stop offset=".77" stop-color="#a590fd"/>
+        <stop offset=".82" stop-color="#e1ffff"/><stop offset="1" stop-color="#1860a8"/>
+      </linearGradient>
+      <linearGradient id="icSilk">
+        <stop stop-color="#076793"/><stop offset=".23" stop-color="#43e7ee"/><stop offset=".45" stop-color="#0395bf"/>
+        <stop offset=".7" stop-color="#07588d"/><stop offset=".89" stop-color="#50e5ff"/><stop offset="1" stop-color="#167aaa"/>
+      </linearGradient>
+      <radialGradient id="icSkin" cx=".4" cy=".4" r=".6">
+        <stop stop-color="#fff5ea"/><stop offset=".68" stop-color="#ffdfcf"/><stop offset="1" stop-color="#d78e91"/>
+      </radialGradient>
+      <linearGradient id="icPearl" x2=".8" y2=".45">
+        <stop stop-color="#ccc2b7"/><stop offset=".45" stop-color="#fffef4"/><stop offset=".8" stop-color="#ebdabb"/><stop offset="1" stop-color="#aea2ac"/>
+      </linearGradient>
       <linearGradient id="icFaceBright" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#f2fcff" stop-opacity=".95"/><stop offset="48%" stop-color="#a8e8ff" stop-opacity=".86"/><stop offset="100%" stop-color="#58b8f0" stop-opacity=".82"/>
       </linearGradient>
@@ -663,21 +708,12 @@
       <linearGradient id="icWinGlow" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#ffffff" stop-opacity=".98"/><stop offset="45%" stop-color="#bff6ff" stop-opacity=".92"/><stop offset="100%" stop-color="#5cd6ff" stop-opacity=".75"/>
       </linearGradient>
-      <linearGradient id="icAurora1" x1="0" y1="1" x2="1" y2="0">
-        <stop offset="0%" stop-color="#5ef2e6" stop-opacity="0"/><stop offset="35%" stop-color="#7ceeff" stop-opacity=".42"/><stop offset="68%" stop-color="#a890ff" stop-opacity=".34"/><stop offset="100%" stop-color="#7ceeff" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="icAurora2" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#7ef9d6" stop-opacity="0"/><stop offset="40%" stop-color="#84e8ff" stop-opacity=".36"/><stop offset="75%" stop-color="#6ea8ff" stop-opacity=".28"/><stop offset="100%" stop-color="#a890ff" stop-opacity="0"/>
-      </linearGradient>
       <radialGradient id="icBackHalo" cx="50%" cy="56%" r="52%">
         <stop offset="0%" stop-color="#9cf0ff" stop-opacity=".52"/><stop offset="52%" stop-color="#48a8f0" stop-opacity=".22"/><stop offset="100%" stop-color="#2060b0" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="icFrostMist" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stop-color="#e8faff" stop-opacity=".85"/><stop offset="55%" stop-color="#9ee6ff" stop-opacity=".38"/><stop offset="100%" stop-color="#78d4ff" stop-opacity="0"/>
       </radialGradient>
-      <filter id="icGlowBlur" filterUnits="userSpaceOnUse" x="-40" y="-40" width="900" height="960">
-        <feGaussianBlur stdDeviation="16"/>
-      </filter>
       <clipPath id="icClipBase"><rect class="ic-clip-base" x="0" y="880" width="840" height="0"/></clipPath>
       <clipPath id="icClipWings"><rect class="ic-clip-wings" x="0" y="880" width="840" height="0"/></clipPath>
       <clipPath id="icClipCenter"><rect class="ic-clip-center" x="0" y="880" width="840" height="0"/></clipPath>
@@ -689,10 +725,8 @@
     const clipCenterR = defs.querySelector('.ic-clip-center');
 
     // 1. 오로라 & 신비로운 얼음 후광 (성 뒤쪽)
-    const auroraG = el('g', { opacity: '0', filter: 'url(#icGlowBlur)' }, root);
+    const auroraG = el('g', { opacity: '0' }, root);
     el('ellipse', { cx: '345', cy: '490', rx: '355', ry: '380', fill: 'url(#icBackHalo)' }, auroraG);
-    const aur1 = el('path', { d: 'M-20 420Q140 160 320 220T720 90L760 220Q540 360 340 310T20 520Z', fill: 'url(#icAurora1)' }, auroraG);
-    const aur2 = el('path', { d: 'M-10 270Q180 80 390 150T740 190L720 310Q480 260 320 240T10 380Z', fill: 'url(#icAurora2)' }, auroraG);
 
     // 헬퍼: 입체 다면체 얼음 첨탑 (왼쪽 밝은 면 + 오른쪽 어두운 면 + 빛나는 모서리)
     const addSpire = (parentG, cx, baseY, topY, halfW, withFinial) => {
@@ -711,6 +745,20 @@
         d: `M${(cx - halfW * .62).toFixed(1)} ${midY.toFixed(1)}L${cx.toFixed(1)} ${(midY + halfW * .48).toFixed(1)}L${(cx + halfW * .62).toFixed(1)} ${midY.toFixed(1)}`,
         fill: 'none', stroke: '#e2f9ff', 'stroke-width': '1.1', opacity: '.72'
       }, g);
+      // Refracted faces and narrow highlights follow the taper of each tower.
+      const facets = el('g',{transform:`translate(${cx} ${topY}) scale(${halfW} ${baseY-topY})`},g);
+      el('path',{d:'M0 0L.62 .58 1 1H-1L-.62 .58Z',fill:'url(#icPrism)',opacity:'.72'},facets);
+      for(let i=-8;i<8;i++){
+        const x=i/8, u=fr((i+10)*.618+cx*.137);
+        el('path',{d:`M0 0L${x*.62} .58L${x} 1H${x+.125}L${(x+.125)*.62} ${.58+.09*u}Z`,
+          fill:i%2?'#02255c':'#edffff',opacity:.08+.43*u},facets);
+        el('path',{d:`M${x*.62} .58L${x} 1L${x+.04} 1Z`,fill:'#fff',opacity:u*.85},facets);
+      }
+      for(const sign of [-1,1]){
+        const side=el('g',{transform:'scale('+sign+' 1)'},facets);
+        el('path',{d:'M0 .13L.6 .58L0 .68L.33 .56Z M.62 .58L.18 1H0Z',fill:'#baffff',opacity:'.42'},side);
+        el('path',{d:'M0 .64L.62 .58L.08 .71Z M.62 .58L1 1H.76Z',fill:'#11235f',opacity:'.45'},side);
+      }
       if (withFinial) {
         el('path', {
           d: `M${cx.toFixed(1)} ${(topY - 26).toFixed(1)}L${(cx + 4.5).toFixed(1)} ${(topY - 6).toFixed(1)}L${cx.toFixed(1)} ${(topY + 4).toFixed(1)}L${(cx - 4.5).toFixed(1)} ${(topY - 6).toFixed(1)}Z`,
@@ -756,6 +804,10 @@
     el('path', { d: 'M126 670C84 560 72 440 118 330C120 430 140 530 178 635Z', fill: 'url(#icFaceMid)', stroke: '#dffaff', 'stroke-width': '1.2' }, wingsG);
     el('path', { d: 'M564 670C606 560 618 440 572 340C570 435 550 535 512 635Z', fill: 'url(#icFaceMid)', stroke: '#dffaff', 'stroke-width': '1.2' }, wingsG);
 
+    for(const side of [-1,1]){
+      for(const [offset,tip,w] of [[72,170,26],[109,246,23],[194,306,20],[265,404,18],[290,510,16]])
+        addSpire(wingsG,345+side*offset,830,tip,w,false);
+    }
     addSpire(wingsG, 182, 845, 215, 62, true);
     addSpire(wingsG, 508, 845, 230, 60, true);
     addSpire(wingsG, 118, 845, 388, 36, false);
@@ -853,30 +905,46 @@
     const elsaG = el('g', { class: 'xm-elsa', opacity: '0' }, root);
     el('ellipse', { cx: '0', cy: '3', rx: '22', ry: '5', fill: '#0a2952', opacity: '.38' }, elsaG);
     const elsaCape = el('path', { fill: 'url(#icWinGlow)', stroke: '#e8fcff', 'stroke-width': '1.0', opacity: '.62' }, elsaG);
-    el('path', { d: 'M-11 -62C-16 -38 -25 -12 -28 2Q0 9 28 2C25 -12 16 -38 11 -62Z', fill: 'url(#icFaceBright)', stroke: '#e4faff', 'stroke-width': '1.2' }, elsaG);
-    el('path', { d: 'M-6 -56L-16 3M6 -56L16 3M0 -58V5', stroke: '#ffffff', 'stroke-width': '.9', opacity: '.55' }, elsaG);
-    el('path', { d: 'M-11 -64Q0 -58 11 -64L9 -83Q0 -79 -9 -83Z', fill: '#6ad5ff', stroke: '#e8fbff', 'stroke-width': '1.0' }, elsaG);
-    el('rect', { x: '-3.2', y: '-91', width: '6.4', height: '10', rx: '2', fill: '#ffe5d4' }, elsaG);
-    const elsaHead = el('g', { transform: 'translate(0 -98)' }, elsaG);
-    el('ellipse', { cx: '0', cy: '-1', rx: '12.5', ry: '13', fill: '#fff6d8', stroke: '#e3d29e', 'stroke-width': '.9' }, elsaHead);
-    el('ellipse', { cx: '0', cy: '1', rx: '9.8', ry: '10.6', fill: '#ffe7d8', stroke: '#dfb096', 'stroke-width': '.7' }, elsaHead);
-    el('ellipse', { cx: '-3.6', cy: '-.4', rx: '1.6', ry: '2.0', fill: '#1a5a8a' }, elsaHead);
-    el('ellipse', { cx: '3.6', cy: '-.4', rx: '1.6', ry: '2.0', fill: '#1a5a8a' }, elsaHead);
-    el('circle', { cx: '-4.0', cy: '-1.0', r: '.6', fill: '#ffffff' }, elsaHead);
-    el('circle', { cx: '3.2', cy: '-1.0', r: '.6', fill: '#ffffff' }, elsaHead);
-    el('ellipse', { cx: '-6.0', cy: '2.4', rx: '2.1', ry: '1.2', fill: '#f6a0aa', opacity: '.45' }, elsaHead);
-    el('ellipse', { cx: '6.0', cy: '2.4', rx: '2.1', ry: '1.2', fill: '#f6a0aa', opacity: '.45' }, elsaHead);
-    el('path', { d: 'M-2.6 4.4Q0 6.4 2.6 4.4', fill: 'none', stroke: '#c45b68', 'stroke-width': '1.1', 'stroke-linecap': 'round' }, elsaHead);
-    el('path', { d: 'M-11 -4C-10 -14 4 -17 11 -9C13 -4 11 1 8 2C6 -5 1 -8 -5 -6C-8 -5 -10 -2 -11 -4Z', fill: '#fff8de', stroke: '#e3d29e', 'stroke-width': '.85' }, elsaHead);
-    el('path', { d: 'M8 2C14 10 13 22 10 34C9 40 12 46 15 51', fill: 'none', stroke: '#fff5cf', 'stroke-width': '6.2', 'stroke-linecap': 'round' }, elsaHead);
-    el('path', { d: 'M8 2C14 10 13 22 10 34C9 40 12 46 15 51', fill: 'none', stroke: '#e5d49f', 'stroke-width': '1.2', 'stroke-dasharray': '3 4', 'stroke-linecap': 'round' }, elsaHead);
-    const elsaArmL = el('path', { fill: 'none', stroke: '#b8efff', 'stroke-width': '4.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, elsaG);
-    const elsaArmR = el('path', { fill: 'none', stroke: '#b8efff', 'stroke-width': '4.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, elsaG);
+    // Layer the fitted bodice, pleated skirt and braid over the moving cape.
+    const shape = (group, d, fill, stroke = 'none', width = .35) =>
+      el('path', {d, fill, stroke, 'stroke-width': width, 'stroke-linecap': 'round'}, group);
+    shape(elsaG,'M-7 -63C-16 -49 -8 -20 -26 2Q-4 6 13 2L31 6C10 -10 14 -49 7 -63Z','url(#icSilk)','#baffff');
+    shape(elsaG,'M-6 -51Q-6 -13 -18 2L-11 3Z M5 -55Q2 -18 14 2L7 3Z','#aefaff').setAttribute('opacity','.4');
+    shape(elsaG,'M-3 -91Q-2 -83 -10 -81L-8 -73H8L10 -81Q2 -83 3 -91Z','url(#icSkin)');
+    shape(elsaG,'M-10 -80Q-5 -81 0 -77Q5 -81 10 -80L7 -63L0 -58L-7 -63Z','url(#icSilk)','#baffff');
+    for(let i=0;i<66;i++){
+      const x=13*fr(i*.618)-6.5, y=-76+fr(i*.237)*14;
+      shape(elsaG, `M${x} ${y}l.6 1-.6 1-.6-1Z`, i%3?'#9ef5ff':'white');
+    }
+    const elsaHead = el('g', {transform:'translate(0 -97) rotate(-6)'},elsaG);
+    shape(elsaHead,'M-8 6C-16 -3 -11 -15 -3 -14Q6 -17 10 -10Q15 -3 8 7Z','url(#icPearl)');
+    shape(elsaHead,'M-9 -3Q-10 4 -4 8Q0 12 4 8Q10 4 9 -4Q0 -17 -9 -3Z','url(#icSkin)');
+    for(const side of [-1,1]){
+      const eye=el('g',{transform:'scale('+side+' 1)'},elsaHead);
+      shape(eye,'M1.2 0Q3 -5 7.6 -2L7 0Q4 3 1.2 0','#946080');
+      shape(eye,'M1.3 .5Q3 -2.6 6.9 -.8Q5 2.9 1.3 .5','white');
+      for(const [x,y,r,fill] of [[3.95,0,1.57,'#195782'],[4,.42,1.1,'#43c7fc'],[4,-.2,.99,'#131733'],[3.55,-.66,.43,'white']])
+        el('circle',{cx:x,cy:y,r,fill},eye);
+      shape(eye,'M1 .6Q3 -2.6 6 -1.7L8 -2.4L7 -1.3L8 -1.5L6.7 -.5Q4 -2.3 1 .6','#231934');
+      shape(eye,'M1.6 -3.8Q4 -6 7 -4.1Q4.4 -5.2 2 -3.1Z','#805356');
+    }
+    shape(elsaHead,'M-.9 3Q0 3.7 1 3','none','#cd8880');
+    shape(elsaHead,'M-3 4.6Q-1 5 0 4.6Q1 5 3 4.3Q.3 8 -3 4.6','#b72e60');
+    shape(elsaHead,'M-9 1Q-14 -9 -6 -12L-8 -14Q-4 -13 0 -15Q12 -15 10 1Q8 -7 3 -8Q-4 -5 -6 -8Z','url(#icPearl)');
+    shape(elsaHead,'M-8 -5Q-5 -13 4 -13M-5 -8Q-1 -12 6 -11M3 -9Q9 -8 10 -3','none','white',.7);
+    for(let i=0;i<12;i++){
+      const knot=el('g',{transform:`translate(${9+2*Math.sin(i*.42)} ${5+i*2.2}) scale(${(i%2?-1:1)*(1-i*.045)} 1)`},elsaHead);
+      shape(knot,'M-3 -2Q-5 2 1 4Q4 1 3 -2L0 0Z','url(#icPearl)','#c1b6a9',.22);
+      if(i%4===2) shape(knot,'M0 -1L.6 .4L2 1L.5 1.4L0 3L-.6 1.4L-2 1L-.6 .4Z','white');
+    }
+    shape(elsaHead,'M6 30Q4 36 9 38L9 30Z','url(#icPearl)');
+    const elsaArmL = el('path', { fill: 'none', stroke: 'url(#icSilk)', 'stroke-width': '4.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, elsaG);
+    const elsaArmR = el('path', { fill: 'none', stroke: 'url(#icSilk)', 'stroke-width': '4.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, elsaG);
     const elsaHandL = el('circle', { r: '3.2', fill: '#ffe7d8' }, elsaG);
     const elsaHandR = el('circle', { r: '3.2', fill: '#ffe7d8' }, elsaG);
     const magicGlowL = el('circle', { r: '14', fill: 'url(#icFrostMist)', opacity: '0' }, elsaG);
     const magicGlowR = el('circle', { r: '14', fill: 'url(#icFrostMist)', opacity: '0' }, elsaG);
-    const magicArc = el('path', { fill: 'none', stroke: '#9ef6ff', 'stroke-width': '3.5', 'stroke-linecap': 'round', opacity: '0' }, root);
+    const magicArc = el('path', { fill: 'none', stroke: '#defcff', 'stroke-width': '1.6', 'stroke-dasharray': '1 5 2 3', 'stroke-linecap': 'round', opacity: '0' }, root);
 
     // 9. 성문 클릭 히트 영역 + 꼭대기 눈결정 클릭 히트 영역 & 광채 버스트
     const crownBurst = el('g', { opacity: '0', transform: 'translate(345 58)' }, root);
@@ -920,7 +988,10 @@
     crownHit.addEventListener('pointerdown', e => { e.stopPropagation(); });
     crownHit.addEventListener('click', e => { e.stopPropagation(); triggerSuperAurora(); });
 
+    const clipProgress = new WeakMap();
     function setClip(rectEl, u, yBottom, yTop) {
+      if (clipProgress.get(rectEl) === u) return;
+      clipProgress.set(rectEl, u);
       const h = (yBottom - yTop) * u;
       rectEl.setAttribute('y', (yBottom - h).toFixed(1));
       rectEl.setAttribute('height', Math.max(0, h).toFixed(1));
@@ -957,8 +1028,6 @@
 
       const aurPulse = .72 + .22 * Math.sin(ct * .65);
       auroraG.setAttribute('opacity', (pAur * aurPulse).toFixed(3));
-      aur1.setAttribute('transform', `translate(${(Math.sin(ct * .42) * 18).toFixed(1)} ${(Math.cos(ct * .35) * 10).toFixed(1)})`);
-      aur2.setAttribute('transform', `translate(${(Math.cos(ct * .38) * 16).toFixed(1)} ${(Math.sin(ct * .48) * 8).toFixed(1)})`);
 
       setClip(clipBaseR, pBase, 865, 530);
       setClip(clipWingsR, pWings, 865, 185);
@@ -1023,7 +1092,7 @@
           else if (et >= 2.8 && et < 9.6) { walkU = 1; elsaOp = 1; }
           else if (et >= 9.6 && et < 11.7) { walkU = 1 - sm((et - 9.6) / 2.1); elsaOp = 1 - sm((et - 10.9) / .8); }
 
-          const ex = 345 - walkU * 14, ey = lerp(742, 786, walkU), eScale = lerp(.74, 1.06, walkU);
+          const ex = 345 - walkU * 14, ey = lerp(742, 786, walkU), eScale = lerp(.74, 1.53, walkU);
           const sway = Math.sin(et * 3.2) * (walkU < 1 ? 2.5 : .8);
           elsaG.setAttribute('opacity', (elsaOp * master).toFixed(3));
           elsaG.setAttribute('transform', `translate(${ex.toFixed(1)} ${(ey - Math.abs(Math.sin(et * 6)) * (walkU > .05 && walkU < .95 ? 3.5 : 0)).toFixed(1)}) scale(${eScale.toFixed(3)}) rotate(${(sway * .4).toFixed(1)})`);
@@ -1049,8 +1118,8 @@
             const hx = ex + rx3 * eScale, hy = ey + ry3 * eScale;
             const arcEnd = sm((et - 3.0) / 1.8);
             const tx = lerp(hx, 920, arcEnd), ty = lerp(hy, 130, arcEnd);
-            magicArc.setAttribute('d', `M${hx.toFixed(1)} ${hy.toFixed(1)}Q${((hx + tx) * .45).toFixed(1)} ${(hy - 180).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`);
-            magicArc.setAttribute('opacity', (castPower * .78 * master).toFixed(3));
+            magicArc.setAttribute('d', `M${hx.toFixed(1)} ${hy.toFixed(1)}Q${(hx + 28).toFixed(1)} ${(hy - 250).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`);
+            magicArc.setAttribute('opacity', (castPower * .62 * master).toFixed(3));
           } else {
             magicArc.setAttribute('opacity', '0');
           }
@@ -1067,7 +1136,7 @@
       doorR.setAttribute('transform', `translate(394 0) scale(${ds} 1) translate(-394 0)`);
       hallGlow.setAttribute('opacity', (.52 + .46 * doorOpen).toFixed(2));
 
-      return { auroraShow: auroraShow * master, superShow: superShow * master, elsaActive: elsaStart >= 0, superActive: superStart >= 0 };
+      return { ambient: pAur * master, auroraShow: auroraShow * master, superShow: superShow * master, elsaActive: elsaStart >= 0, superActive: superStart >= 0 };
     }
 
     return { root, render, triggerElsa, triggerSuperAurora };
@@ -1345,8 +1414,7 @@
     // ── 엘사 오로라 쇼 & 꼭대기 눈결정 초특급 오로라 + 눈가루 · 금가루 · 은가루 파티클 ──
     const auroraDust = [];
     let lastDustNow = performance.now() / 1000;
-    // 렉 방지(2026-12-11): 오로라 띠는 1/4 해상도 캔버스에 그린 뒤 한 번만 흐리게 해 확대해 얹고,
-    // 띠마다 그라데이션을 한 번만 만든다(종전: 매 프레임 최대 400칸마다 새 그라데이션 + 칸마다 blur 필터).
+    // 오로라는 상단에만 그려 두고 눈송이와 별도로 갱신한다.
     const AUR_RIBBONS_SUPER = [
       { yBase: 115, amp: 54, freq: .0042, spd: 1.35, h: 245, c1: 'rgba(72,255,208,', c2: 'rgba(92,232,255,', a: .66 },
       { yBase: 175, amp: 64, freq: .0036, spd: 1.05, h: 230, c1: 'rgba(118,238,255,', c2: 'rgba(182,130,255,', a: .62 },
@@ -1359,17 +1427,18 @@
       { yBase: 195, amp: 54, freq: .0036, spd: .88, h: 175, c1: 'rgba(130,235,255,', c2: 'rgba(176,138,255,', a: .46 },
       { yBase: 110, amp: 36, freq: .0052, spd: 1.45, h: 150, c1: 'rgba(182,140,255,', c2: 'rgba(255,152,238,', a: .36 }
     ];
-    const AUR_S = .25;
+    const AUR_S = .3, AUR_H = 400;
+    let aurTime = -Infinity, aurMode = '', aurWidth = 0;
     const aurOffA = document.createElement('canvas'), aurOffB = document.createElement('canvas');
-    aurOffA.width = aurOffB.width = W * AUR_S; aurOffA.height = aurOffB.height = H * AUR_S;
+    aurOffA.width = aurOffB.width = W * AUR_S; aurOffA.height = aurOffB.height = AUR_H * AUR_S;
     const aurA = aurOffA.getContext('2d'), aurB = aurOffB.getContext('2d');
     const aurGrad = new Map();
     const ribbonGrad = rb => {
       let g = aurGrad.get(rb);
       if (!g) {
         g = aurA.createLinearGradient(0, 0, 0, 1);
-        g.addColorStop(0, rb.c1 + '0)'); g.addColorStop(.26, rb.c1 + '1)');
-        g.addColorStop(.64, rb.c2 + '.72)'); g.addColorStop(1, rb.c2 + '0)');
+        g.addColorStop(0, rb.c1 + '0)'); g.addColorStop(.53, rb.c2 + '.28)');
+        g.addColorStop(.89, rb.c1 + '1)'); g.addColorStop(.94,'rgba(160,255,221,.74)'); g.addColorStop(1, rb.c2 + '0)');
         aurGrad.set(rb, g);
       }
       return g;
@@ -1400,47 +1469,61 @@
       }
       return c;
     };
-    function drawElsaAuroraAndDust(cBack, cFront, auroraShow, superShow, now) {
+    function drawElsaAuroraAndDust(cBack, cFront, auroraShow, superShow, now, ambient = 0) {
       const dt = clamp(now - lastDustNow, 0, .06);
       lastDustNow = now;
-      const totalAur = Math.max(auroraShow, superShow);
+      const totalAur = Math.max(auroraShow, superShow, ambient*.39);
       if (totalAur > .02) {
         const isSuper = superShow > .02;
         const spread = isSuper ? sm(Math.max(auroraShow, superShow) * 1.25) : sm(auroraShow * 1.15);
-        const wSpan = isSuper ? (520 + 1180 * spread) : (380 + 1320 * spread);
-        const x0 = isSuper ? (345 - 385 * spread) : (340 - 340 * spread);
+        const wSpan = isSuper ? (520 + 1180 * spread) : (810 + 890 * spread);
+        const x0 = isSuper ? (345 - 385 * spread) : (-60 + 60 * spread);
         const ribbons = isSuper ? AUR_RIBBONS_SUPER : AUR_RIBBONS_ELSA;
-        const intensity = Math.max(auroraShow, superShow * 1.12);
-        aurA.setTransform(1, 0, 0, 1, 0, 0);
-        aurA.clearRect(0, 0, aurOffA.width, aurOffA.height);
-        aurA.globalCompositeOperation = 'screen';
-        for (let r = 0; r < ribbons.length; r++) {
-          const rb = ribbons[r];
-          aurA.fillStyle = ribbonGrad(rb);
-          const steps = 80;
-          const colW = (wSpan / steps) * 1.45;
-          for (let i = 0; i < steps; i++) {
-            const u = i / (steps - 1);
-            const x = x0 + u * wSpan;
-            const envX = Math.sin(u * Math.PI);
-            const yTop = rb.yBase + Math.sin(x * rb.freq + now * rb.spd + r * 1.7) * rb.amp + Math.cos(x * rb.freq * .5 - now * .6) * 18;
-            const colH = rb.h * (.65 + .35 * Math.sin(u * 9 + now * 1.8 + r));
-            const alpha = clamp(rb.a * intensity * envX * (.75 + .25 * Math.sin(u * 14 - now * 2.4 + r)), 0, .85);
-            if (alpha <= .01) continue;
-            aurA.globalAlpha = alpha;
-            aurA.setTransform(AUR_S, 0, 0, AUR_S * (colH + 30), AUR_S * (x - colW * .5), AUR_S * (yTop - 30));
-            aurA.fillRect(0, 0, colW, 1);
+        const intensity = Math.max(totalAur, superShow * 1.12);
+        const mode = isSuper ? 'super' : auroraShow > .02 ? 'gate' : 'ambient';
+        const interval = mode === 'ambient' ? 1/15 : 1/30;
+        if (mode !== aurMode || now < aurTime || now - aurTime >= interval - .001) {
+          aurMode = mode;
+          aurTime = now;
+          aurWidth = mode === 'ambient' ? 800*AUR_S : aurOffA.width;
+          aurA.setTransform(1, 0, 0, 1, 0, 0);
+          aurA.clearRect(0, 0, aurWidth, aurOffA.height);
+          aurA.globalCompositeOperation = 'source-over';
+          for (let r = 0; r < ribbons.length; r++) {
+            const rb = ribbons[r];
+            aurA.fillStyle = ribbonGrad(rb);
+            const steps = Math.ceil(wSpan * AUR_S);
+            // 기울기는 완성된 띠에 한 번만 적용한다. 각 열은 픽셀 경계에 맞춘다.
+            const left = Math.round(x0 * AUR_S);
+            for (let i = 0; i < steps; i++) {
+              const u = i / (steps - 1);
+              const x = x0 + u * wSpan;
+              const envX = Math.sin(u * Math.PI);
+              const phase = x * rb.freq + now * rb.spd * .36 + r * 1.7;
+              const fold = phase + .34*Math.sin(phase*2.7 + now*.21);
+              const hem = rb.yBase + 68 + rb.amp*Math.sin(fold) + 13*Math.sin(4*fold);
+              const colH = rb.h * (1.04 + .24*Math.sin(phase*3 + r));
+              const ray = .68 + .17*Math.sin(38*phase) + .12*Math.cos(91*phase) + .03*Math.sin(217*phase);
+              aurA.globalAlpha = rb.a * intensity * envX * ray;
+              aurA.setTransform(1, 0, 0, AUR_S*colH, left+i, AUR_S*(hem-colH));
+              aurA.fillRect(0, 0, 1, 1);
+            }
           }
+          aurA.setTransform(1, 0, 0, 1, 0, 0);
+          aurA.globalAlpha = 1;
+          aurB.clearRect(0, 0, aurWidth, aurOffB.height);
+          aurB.filter = `blur(${(10 * AUR_S).toFixed(1)}px)`;
+          aurB.drawImage(aurOffA, 0, 0, aurWidth, aurOffA.height, 0, 0, aurWidth, aurOffA.height);
+          aurB.filter = 'none';
+          aurB.globalAlpha = .87;
+          aurB.globalCompositeOperation = 'lighter';
+          aurB.drawImage(aurOffA, 0, 0, aurWidth, aurOffA.height, 0, 0, aurWidth, aurOffA.height);
+          aurB.globalCompositeOperation = 'source-over';
+          aurB.globalAlpha = 1;
         }
-        aurA.setTransform(1, 0, 0, 1, 0, 0);
-        aurA.globalAlpha = 1;
-        aurB.clearRect(0, 0, aurOffB.width, aurOffB.height);
-        aurB.filter = `blur(${(10 * AUR_S).toFixed(1)}px)`;
-        aurB.drawImage(aurOffA, 0, 0);
-        aurB.filter = 'none';
         cBack.save();
-        cBack.globalCompositeOperation = 'screen';
-        cBack.drawImage(aurOffB, 0, 0, W, H);
+        cBack.transform(1, 0, .14, 1, -31, 0);
+        cBack.drawImage(aurOffB, 0, 0, aurWidth, aurOffB.height, 0, 0, aurWidth/AUR_S, AUR_H);
         cBack.restore();
 
         // 엘사 오로라 눈가루 스폰
@@ -1706,42 +1789,31 @@
     let flSd = 88213;
     const fRnd = () => ((flSd = (flSd * 16807) % 2147483647) / 2147483647);
     const mkFlakes = (count, isFront) => Array.from({ length: count }, (_, idx) => {
-      const giant = isFront && idx % 4 === 0;
-      const big = isFront && idx % 2 === 0;
-      const crystal = isFront && idx % 7 === 0;
+      const depth = isFront ? .38 + .62*fRnd() : .04 + .34*fRnd();
+      const crystal = isFront && idx % 21 === 3;
+      const large = isFront && idx % 13 === 6 && !crystal;
+      const near = large || depth > .91;
       return {
         x0: fRnd() * (W + 180) - 90,
         y0: fRnd() * (H + 140) - 70,
-        r: isFront ? (giant ? 12.0 + fRnd() * 11.5 : big ? 7.2 + fRnd() * 6.5 : 4.2 + fRnd() * 4.5) : (2.2 + fRnd() * 5.2),
-        vy: isFront ? (92 + fRnd() * 88) : (46 + fRnd() * 54),
-        vx: -20 - fRnd() * 38,
+        r: .85 + 3.4*depth + (near ? 7 : 1.3)*fRnd(),
+        vy: (29 + 98*depth + 26*fRnd()) * (crystal ? .58 : 1),
+        vx: -8 - 23*depth - fRnd()*12,
         swayAmp: isFront ? (24 + fRnd() * 42) : (12 + fRnd() * 24),
         swayFreq: .55 + fRnd() * .95,
         ph: fRnd() * Math.PI * 2,
         rotSpd: (fRnd() - .5) * 1.4,
-        alpha: isFront ? (.72 + fRnd() * .28) : (.38 + fRnd() * .44),
+        alpha: near ? .32 : .37 + depth*.45,
         threshold: (idx / count) * 1.38,
-        crystal
+        near, large, crystal, variant: idx % 4
       };
     });
-    const backFlakes = mkFlakes(280, false);
+    const backFlakes = mkFlakes(580, false);
     const frontFlakes = mkFlakes(260, true);
 
-    // 눈송이 그리기: 큰 함박눈(부드러운 솜송이 광채) + 6각 눈결정 혼합
-    function drawCrystal(c, r) {
-      c.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = k * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a);
-        c.moveTo(0, 0); c.lineTo(ca * r, sa * r);
-        const bx = ca * r * .58, by = sa * r * .58;
-        c.moveTo(bx, by); c.lineTo(bx + Math.cos(a + .65) * r * .34, by + Math.sin(a + .65) * r * .34);
-        c.moveTo(bx, by); c.lineTo(bx + Math.cos(a - .65) * r * .34, by + Math.sin(a - .65) * r * .34);
-      }
-      c.stroke();
-    }
 
     // 렉 방지(2026-12-11): 솜송이 함박눈 · 황금 별빛 궤적은 미리 그린 빛망울 그림을 globalAlpha 로 찍는다
-    // (종전: 매 프레임 눈송이 최대 540개 + 궤적 72개마다 원형 그라데이션 생성)
+    // (종전: 매 프레임 눈송이 최대 840개 + 궤적 72개마다 원형 그라데이션 생성)
     const mkGlowSprite = stops => {
       const S = 64, cv = document.createElement('canvas'); cv.width = cv.height = S;
       const x = cv.getContext('2d'), h = S / 2, g = x.createRadialGradient(h, h, 0, h, h, h);
@@ -1750,6 +1822,42 @@
       return cv;
     };
     const flakeSprite = mkGlowSprite([[0, 'rgba(255,255,255,1)'], [.56, 'rgba(244,251,255,.86)'], [1, 'rgba(225,242,255,0)']]);
+    const softFlake = mkGlowSprite([[0,'white'],[.38,'rgba(237,250,255,.53)'],[1,'rgba(225,242,255,0)']]);
+    // 두 번 갈라지는 여섯 갈래 눈결정을 한 번만 그려 두고 회전시킨다.
+    const crystals = [0, 1, 2, 3].map(k => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 160;
+      const g = cv.getContext('2d');
+      g.translate(80, 80);
+      g.drawImage(softFlake, -80, -80, 160, 160);
+      g.lineCap = 'round';
+      g.strokeStyle = k % 2 ? '#f5f1ff' : '#e2ffff';
+      g.shadowColor = k % 2 ? '#baaaff' : '#77dcff';
+      g.shadowBlur = 5;
+      function grow(len, level) {
+        g.lineWidth = 1.6 + level * 1.18;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(0, -len);
+        g.stroke();
+        if (!level) return;
+        const nodes = level === 2 ? [.3 + k*.035, .64, .83] : [.55];
+        for (const u of nodes) {
+          for (const side of [-1, 1]) {
+            g.save();
+            g.translate(0, -len*u);
+            g.rotate(side * (.83 + k*.09));
+            grow(len * (.57 - .45*u), level - 1);
+            g.restore();
+          }
+        }
+      }
+      for (let i = 0; i < 6; i++) {
+        grow(62, 2);
+        g.rotate(Math.PI / 3);
+      }
+      return cv;
+    });
     const trailSprite = mkGlowSprite([[0, 'rgba(255,252,220,.98)'], [.45, 'rgba(255,216,96,.64)'], [1, 'rgba(255,212,92,0)']]);
 
     function drawSnowLayer(c, flakes, density, timeSec, gust, swirlInfo, trailInfo, fallScale) {
@@ -1759,7 +1867,7 @@
         const { fn, uEnd } = trailInfo;
         c.save();
         for (let k = 0; k < 72; k++) {
-          const u = uEnd - k * .008;
+          const u = uEnd - k * (trailInfo.step || .008);
           if (u < 0 || u > 1.08) continue;
           const pt = fn(u), fade = (1 - k / 72) * trailInfo.alpha;
           const jx = Math.sin(k * 7.3 + timeSec * 5) * (8 + k * .6);
@@ -1775,13 +1883,15 @@
       if (density <= .01) return;
 
       const wrapW = W + 180, wrapH = H + 140;
-      const fallBoost = (1 + .52 * Math.max(0, density - .65)) * (fallScale || 1);
+      const wind = gust * 36 * Math.sin(timeSec*.72);
+      const flutter = 2 + (fallScale || 1)*2;
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         const show = clamp((density - f.threshold) * 2.8, 0, 1);
         if (show <= .01) continue;
-        let x = ((f.x0 + (f.vx - gust * 46) * timeSec + Math.sin(timeSec * f.swayFreq + f.ph) * f.swayAmp) % wrapW + wrapW) % wrapW - 90;
-        let y = ((f.y0 + f.vy * fallBoost * timeSec) % wrapH + wrapH) % wrapH - 70;
+        const t = timeSec*f.swayFreq + f.ph;
+        let x = ((f.x0 + f.vx*timeSec + wind + Math.sin(t)*f.swayAmp*.53 + 3*Math.sin(2.7*t)) % wrapW + wrapW) % wrapW - 90;
+        let y = ((f.y0 + f.vy*timeSec + flutter*Math.sin(2*t)) % wrapH + wrapH) % wrapH - 70;
 
         // 헤드스핀 때 산타 주변 눈보라 소용돌이
         if (swirlInfo && swirlInfo.power > .05) {
@@ -1794,20 +1904,28 @@
         }
 
         const r = f.r * (.86 + .32 * Math.min(1.6, density));
-        const a = f.alpha * show;
-        if (f.crystal && r > 7.5) {
-          c.save();
-          c.translate(x, y); c.rotate(timeSec * f.rotSpd + f.ph);
-          c.globalAlpha = clamp(a * .92, 0, 1);
-          c.strokeStyle = '#ffffff';
-          c.lineWidth = Math.max(1.2, r * .13); c.lineCap = 'round';
-          drawCrystal(c, r * 1.04);
-          c.restore();
-        } else {
-          // 푹신한 솜송이 함박눈 (밝은 코어 + 뽀송한 바깥 광채)
-          c.globalAlpha = clamp(a, 0, 1);
-          c.drawImage(flakeSprite, x - r, y - r, r * 2, r * 2);
+        if (f.crystal || f.large) {
+          // 성문 앞 인물 주변에서는 큰 눈송이를 부드럽게 감춘다.
+          const visibility = sm((Math.hypot(x-335, y-690)-90)/95);
+          const pulse = .5 + .5*Math.sin(t*1.4);
+          c.globalAlpha = show * visibility * (f.crystal ? .62 + .31*pulse : .24 + .21*pulse);
+          if (f.crystal) {
+            const size = 14 + 2.4*r;
+            c.save();
+            c.translate(x, y);
+            c.rotate(f.ph + timeSec * f.rotSpd * .49);
+            c.scale(1, .87 + .13*Math.cos(t));
+            c.drawImage(crystals[f.variant], -size, -size, 2*size, 2*size);
+            c.restore();
+          } else {
+            const size = 10 + 1.18*r;
+            c.drawImage(softFlake, x-size, y-size, 2*size, 2*size);
+          }
+          continue;
         }
+        const tilt = .78 + .21*Math.sin(t*2 + timeSec*f.rotSpd);
+        c.globalAlpha = f.alpha * show * (.7 + tilt*.3);
+        c.drawImage(f.near ? softFlake : flakeSprite, x-r, y-r*tilt, 2*r, 2*r*tilt);
       }
       c.globalAlpha = 1;
     }
@@ -1819,7 +1937,7 @@
 
       if (phaseBar === 'fresno') {
         // 프레즈노 히트 & 락 (매 박 칼각 정지 + 미세 팝 떨림)
-        const n = Math.floor(c), f = c - n, e = 1 - Math.exp(-f * 24), pop = Math.exp(-f * 10) * Math.sin(f * 54);
+        const n = Math.floor(c), f = c - n, e = sm(f/.22), pop = Math.exp(-f * 10) * Math.sin(f * 54);
         const sgn = n % 2 ? 1 : -1, p0 = -sgn, uS = lerp(p0, sgn, e);
         yaw = .24 * uS; hipX = 7.5 * uS; tilt = -8 * uS + 2.4 * pop; crouch = 2.8 + 2.2 * Math.exp(-f * 8);
         chestPop = 3.8 * Math.exp(-f * 7) + 1.0 * pop;
@@ -1830,7 +1948,7 @@
         hdx = 4.2 * uS + 1.4 * pop; hdTilt = -7 * uS; brow = -8; mouth = .55; spark = Math.exp(-f * 4) * .45;
       } else if (phaseBar === 'toyman') {
         // 더블타임 토이맨 / 로봇 직각 칼군무
-        const st = Math.min(7, Math.floor(c * 2)), f = c * 2 - st, e = 1 - Math.exp(-f * 28), pop = Math.exp(-f * 12) * Math.sin(f * 58);
+        const st = Math.min(7, Math.floor(c * 2)), f = c * 2 - st, e = sm(f/.32), pop = Math.exp(-f * 12) * Math.sin(f * 58);
         const A = TOY[(st + 7) % 8], B2 = TOY[st];
         laU = lerp(A[0], B2[0], e); laE = lerp(A[1], B2[1], e) + 5 * pop;
         raU = lerp(A[2], B2[2], e); raE = lerp(A[3], B2[3], e) - 5 * pop;
@@ -1841,7 +1959,7 @@
         spark = Math.exp(-f * 5) * .4;
       } else if (phaseBar === 'tut') {
         // 8분음표 킹터팅 박스 프레임 칼군무
-        const st = Math.min(7, Math.floor(c * 2)), f = c * 2 - st, e = 1 - Math.exp(-f * 28), pop = Math.exp(-f * 11) * Math.sin(f * 56);
+        const st = Math.min(7, Math.floor(c * 2)), f = c * 2 - st, e = sm(f/.32), pop = Math.exp(-f * 11) * Math.sin(f * 56);
         const A = TUT[(st + 7) % 8], B2 = TUT[st];
         laU = lerp(A[0], B2[0], e); laE = lerp(A[1], B2[1], e) + 4.5 * pop;
         raU = lerp(A[2], B2[2], e); raE = lerp(A[3], B2[3], e) - 4.5 * pop;
@@ -1849,7 +1967,7 @@
         crouch = 2.2 + lerp(A[6], B2[6], e); chestPop = 3.4 * Math.exp(-f * 9);
         hipX = (st % 2 ? 5.5 : -5.5) * e; lfx = -15; rfx = 15; brow = -8;
       } else if (phaseBar === 'wave') {
-        // 3인 연결 도미노 일렉트릭 웨이브 (왼 루돌프 → 센터 산타 → 오른 루돌프!)
+        // 세 캐릭터가 함께 추는 일렉트릭 웨이브
         const off = sideIndex * 1.05, Wv = k => Math.sin(Math.PI * c * 2.2 - off - k * .65);
         yaw = .22 * Wv(2); hipX = 8.5 * Wv(3.2); crouch = 2.6 + 2.2 * Wv(4);
         chestPop = 4.2 * Math.max(0, Wv(2)); tilt = 7.5 * Wv(2.2);
@@ -1874,10 +1992,61 @@
         hop = jump(ph, 1, 7.5); lfx = -14; rfx = 14; hdTilt = -dir * 7 + 5 * s1; brow = -6; mouth = .7;
       }
 
+      // 짧은 준비 → 관절 잠금 → 반동 뒤 완전 정지. 세 캐릭터가 같은 박을 쓴다.
+      if (phaseBar !== 'hype' && phaseBar !== 'wave') {
+        const f = fr(c * (phaseBar === 'fresno' ? 1 : 2));
+        const hit = Math.sin(Math.PI * clamp(f/.36,0,1));
+        const prep = sm((f-.8)/.2);
+        chestPop += 4.2*hit - 1.6*prep;
+        crouch += 2.3*prep - 1.8*hit;
+        hdy += 2.2*hit;
+        laE -= 12*hit;
+        raE += 12*hit;
+      }
       return { yaw, tilt, hipX, crouch, chestPop, hdx, hdy, hdTilt, laU, laE, raU, raE, lfx, lfy, rfx, rfy, hop, brow, mouth, spark };
     }
 
-    // 썰매 하늘 비행 궤적 (u = 0..1 : 정차 자리 → 중앙 상공 → 지구본 너머 오른쪽 위 화면 밖으로 장엄하게 상승!)
+    // 캐럴 첫 10초. 각 구간 끝의 접선을 맞춰 상승 → 원경 → 근접 인사를 잇는다.
+    const flightPath = [
+      [0,PARK_X,GY-12,.92,0,0],
+      [.22,1310,412,1.04,0,-1780],
+      [.43,800,176,.71,-3650,0],
+      [.60,245,370,1.05,0,2040],
+      [.76,665,680,2.14,1960,350],
+      [.86,925,650,2.08,3750,-1170],
+      [1,1890,118,.81,6500,-3650]
+    ];
+    function orbit(u) {
+      const i = flightPath.findIndex(p=>p[0]>=u);
+      const b = flightPath[i<0 ? flightPath.length-1 : Math.max(i,1)];
+      const a = flightPath[i<0 ? flightPath.length-2 : Math.max(i-1,0)];
+      const len = b[0]-a[0], t = clamp((u-a[0])/len,0,1);
+      const axis = k => lerp(a[k],b[k],sm(t)) + len*t*(1-t)*((1-t)*a[k+3]-t*b[k+3]);
+      return {x:axis(1), y:axis(2), scale:lerp(a[3],b[3],sm(t))};
+    }
+    function orbitHeading(u) {
+      const a=orbit(u-.003), b=orbit(u+.003);
+      const heading = Math.atan2(b.y-a.y,b.x-a.x);
+      const dir = Math.cos(heading);
+      return {dir, pitch:Math.sin(heading)*24, facing:dir<0?-1:1};
+    }
+
+    function trioPose(d, ph) {
+      if (d < 4) return poppingPose('fresno',d,1,0,ph);
+      if (d < 8) return poppingPose('toyman',d-4,1,0,ph);
+      if (d < 12) return poppingPose('tut',d-8,1,0,ph);
+      if (d < 14) return poppingPose('wave',d-12,1,0,ph);
+      if (d < 16) return poppingPose('strobe',d-14,1,0,ph);
+      // 팔을 양쪽으로 뻗었다가 가슴 앞으로 접고 마지막 반 박을 멈춘다.
+      const t = d-16;
+      const pose = poppingPose('fresno',Math.min(t,1.8),1,0,ph);
+      const lock = sm((t-1.66)/.28);
+      for (const [key,value] of Object.entries({laU:-54,laE:105,raU:54,raE:-105,tilt:0,hipX:0,yaw:0,hdTilt:-6,crouch:5}))
+        pose[key] = lerp(pose[key],value,lock);
+      return pose;
+    }
+
+    // 캐럴로 전환되지 않은 경우 남은 네 초에 맞춘 짧은 퇴장 경로.
     const sleighFlightPos = u => {
       const easeX = u < .22 ? (u * u * 2.2) : (.1065 + (u - .22) * 1.25 + Math.pow(u - .22, 2) * .32);
       const x = PARK_X + easeX * 1380;
@@ -1944,6 +2113,7 @@
       ctxFront.clearRect(0, 0, W, H);
       stopAuroraSfx();
       auroraDust.length = 0;
+      aurMode = '';
       if (iceCastle) iceCastle.render(0, 0);
       if (treeDeco) treeDeco.render(0, 0);
       if (santaInSleigh) { stageSvg.appendChild(santa.g); santaInSleigh = false; }
@@ -1984,44 +2154,52 @@
         driftEl.setAttribute('opacity', (.92 * master).toFixed(3));
         spotEl.setAttribute('opacity', (directCarol ? 0 : clamp(.65 * (1 - sm(ct / 2.4)) * master, 0, 1)).toFixed(3));
 
-        // 1. 썰매 + 산타 + 루돌프 하늘 비상 퇴장 (ct = 0 ~ 4.4초, 이름 클릭 즉시 전환 시 생략)
-        const flightU = directCarol ? 9 : (ct / 4.2);
-        const inFlight = !directCarol && flightU < 1.18;
+        // 이름 클릭으로 캐럴만 재생할 때는 비행을 건너뛴다.
+        const flightU = directCarol ? 9 : ct/10;
+        const inFlight = flightU < 1;
         const phC = 197 + ct * 2.5;
         if (inFlight) {
-          const pt = sleighFlightPos(flightU);
-          const slX = pt.x, slY = pt.y, slRot = sleighFlightRot(flightU) * .68;
-          const slScale = lerp(.92, .76, clamp(flightU, 0, 1));
-          const slAir = clamp(flightU * 3, 0, 1);
+          const {x:slX,y:slY,scale:slScale} = orbit(flightU);
+          const {dir,pitch,facing} = orbitHeading(flightU);
+          const slRot = pitch*dir;
+          const slAir = sm(flightU/.07);
+          const near = sm((flightU-.605)/.11)*(1-sm((flightU-.865)/.09));
+          const width = facing*slScale*(.49+.51*Math.abs(dir));
 
           if (!santaInSleigh) { sleigh.seatSlot.appendChild(santa.g); santaInSleigh = true; }
           sleigh.g.setAttribute('opacity', master.toFixed(3));
-          sleigh.g.setAttribute('transform', `translate(${slX.toFixed(1)} ${slY.toFixed(1)}) rotate(${slRot.toFixed(1)}) scale(${slScale.toFixed(3)})`);
+          sleigh.g.setAttribute('transform', `translate(${slX} ${slY}) rotate(${slRot}) scale(${width} ${slScale})`);
           sleigh.shd.setAttribute('opacity', (.34 * (1 - slAir)).toFixed(2));
 
-          const wv = Math.sin(ct * Math.PI * 2.4);
+          const wv = Math.sin(ct*Math.PI*2.65);
           santa.g.setAttribute('opacity', master.toFixed(3));
-          santa.g.setAttribute('transform', 'translate(16 -14) scale(.96)');
+          santa.g.setAttribute('transform', `translate(16 ${-14-5*near}) scale(${(.96+.12*near)*slScale/Math.abs(width)} ${.96+.12*near})`);
           santa.render({
-            yaw: .68, tilt: -4, hipX: 0, crouch: 1.5, chestPop: 0, hdx: 0, hdy: 0, hdTilt: 0,
-            laU: 42, laE: 74, raU: -142 + 16 * wv, raE: -156 + 34 * wv,
+            yaw: .68-.58*near, tilt: -4+near*3*wv, hipX: 0, crouch: 1.5, chestPop: near, hdx: 0, hdy: 0, hdTilt: -5*near*wv,
+            laU: 42, laE: 74, raU: 113+8*wv, raE: 167+31*wv,
             lfx: -13, lfy: 0, rfx: 13, rfy: 0, brow: -4, mouth: .95, spark: 0,
             pomSide: -1, wind: 1.3, inv: 0, spin: 0, seated: 1, hop: 0, env: 0, ph: phC
           });
 
           const harnessPts = [];
           rudolphs.forEach((rd, idx) => {
-            const leadU = flightU + (idx === 0 ? .098 : .168);
-            const rpt = sleighFlightPos(leadU);
-            const rx = rpt.x, ry = rpt.y + (idx === 0 ? 8 : -8);
-            const rRot = sleighFlightRot(leadU) * .68;
-            const rScale = lerp(1.12, .90, clamp(flightU, 0, 1));
-            const galPhase = ct * Math.PI * 5.2 + idx * 1.35;
-            const rHop = Math.sin(galPhase) * 6;
+            // 회전 구간에는 앞선 루돌프부터 선회하고 고삐 길이는 원근에 맞춰 줄인다.
+            const ahead = idx ? 232 : 142;
+            const turn = 1-Math.abs(dir);
+            const lead = orbitHeading(flightU + slAir*(idx ? .065 : .034));
+            const tangent = orbitHeading(flightU + slAir*(idx ? .024 : .014));
+            const along = lerp(dir,tangent.dir,.86);
+            const rise = lerp(pitch,tangent.pitch,.86);
+            const rx = slX + ahead*slScale*lerp(1/.92,along,slAir);
+            const ry = slY + (idx ? 8 : 17)*slScale + slAir*slScale*(ahead*rise/30 - idx*28*(1-turn));
+            const rRot = lead.pitch*lead.dir;
+            const rScale = slScale*(1.22-.14*near-.18*turn);
+            const galPhase = ct * Math.PI * 4.6 + idx * 1.35;
+            const rHop = Math.sin(galPhase)*5*rScale;
             rd.g.setAttribute('opacity', master.toFixed(3));
-            rd.g.setAttribute('transform', `translate(${rx.toFixed(1)} ${(ry - rHop).toFixed(1)}) rotate(${rRot.toFixed(1)}) scale(${rScale.toFixed(3)})`);
+            rd.g.setAttribute('transform', `translate(${rx} ${ry-rHop}) rotate(${rRot}) scale(${rScale})`);
             const hp = rd.render({
-              quad: 1, yaw: 1.48, tilt: 0, hipX: 0, crouch: 1.5, chestPop: 0, hdx: 0, hdy: 0, hdTilt: 0,
+              quad: 1, yaw: 1.48*lead.dir, tilt: 0, hipX: 0, crouch: 1.5, chestPop: 0, hdx: 0, hdy: 0, hdTilt: 0,
               laU: -36, laE: -64, raU: 36, raE: 64, lfx: -13, lfy: 0, rfx: 13, rfy: 0,
               brow: -5, tailWag: 6 * Math.sin(ct * 4), galPhase, airGal: true, airShadow: 1 - slAir, env: .15, ph: phC
             });
@@ -2032,8 +2210,8 @@
             });
           });
           const rad = slRot * D2R, cR = Math.cos(rad), sR = Math.sin(rad);
-          const ax = slX + (66 * slScale * cR - (-40) * slScale * sR);
-          const ay = slY + (66 * slScale * sR + (-40) * slScale * cR);
+          const ax = slX + (66 * width * cR - (-40) * slScale * sR);
+          const ay = slY + (66 * width * sR + (-40) * slScale * cR);
           reinsG.setAttribute('opacity', (.92 * master).toFixed(3));
           reinLines.forEach((ln, idx) => {
             const p = harnessPts[idx];
@@ -2059,12 +2237,12 @@
         const snowDensity = lerp(1.55, 1.38, calmU) * master * snowMix;
         const fallScale = lerp(.92, .48, calmU);
         const gust = lerp(.55, .10, calmU) + .08 * Math.sin(ct * .45);
-        const timeSec = 80.0 + ct * lerp(.95, .62, calmU);
-        const trailInfo = flightU < 1.32 ? { active: true, fn: sleighFlightPos, uEnd: flightU, alpha: master * (1 - sm((flightU - .95) / .35)) } : null;
+        const timeSec = 80 + .62*ct + .33*5*(1-Math.exp(-ct/5));
+        const trailInfo = flightU < 1.16 ? { active: true, fn: orbit, uEnd: flightU, step:.0026, alpha: master*(1-sm((flightU-.97)/.19)) } : null;
 
         drawSnowLayer(ctxBack, backFlakes, snowDensity, timeSec, gust, null, trailInfo, fallScale);
         drawSnowLayer(ctxFront, frontFlakes, snowDensity * 1.05, timeSec + .15, gust * 1.1, null, null, fallScale * .95);
-        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now);
+        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now, castleState.ambient);
 
         lastState = { phase: inFlight ? 'carol-flight' : 'carol-christmas-tree', carolTime: +ct.toFixed(2), treeGrow: +treeGrow.toFixed(2), snow: +snowDensity.toFixed(2), snowPaused, elsa: !!castleState.elsaActive, superAurora: !!castleState.superActive, aurora: +(castleState.auroraShow || 0).toFixed(2) };
         return { dim: master, treeGrow, liftTrees: treeGrow > .02, carolActive: true };
@@ -2149,12 +2327,10 @@
         phaseLabel = 'trio-popping';
         sOp = 1;
         const d = sq + 6;
-        if (d < 4) { sP = Object.assign(sP, poppingPose('fresno', d, 1, 0, ph)); }
-        else if (d < 8) { sP = Object.assign(sP, poppingPose('toyman', d - 4, 1, 0, ph)); sHop = sP.hop; }
-        else if (d < 12) { sP = Object.assign(sP, poppingPose('tut', d - 8, 1, 0, ph)); }
-        else if (d < 14.5) { sP = Object.assign(sP, poppingPose('wave', d - 12, 1, 0, ph)); }
-        else if (d < 16.5) { sP = Object.assign(sP, poppingPose('strobe', d - 14.5, 1, 0, ph)); sHop = sP.hop; }
-        else if (d < 18.5) { sP = Object.assign(sP, poppingPose('fresno', d - 16.5, 1, 0, ph)); }
+        if (d < 18.5) {
+          Object.assign(sP, trioPose(d, ph));
+          sHop = sP.hop;
+        }
         else {
           // 헤드스핀 직전 낮은 코일 자세
           const u = sm((d - 18.5) / 1.5);
@@ -2176,14 +2352,22 @@
           sP.raU = lerp(110, 138, u); sP.raE = lerp(148, 162, u);
           sP.lfx = lerp(-16, -24, u); sP.rfx = lerp(16, 24, u); sP.spark = .7;
         } else if (c < 9.8) {
-          // 3D 원통 부피 그대로 360° 고속 회전! (전반 와이드 V-스플릿 1.25바퀴/박 → 후반 피겨4 가속 2.15바퀴/박!)
-          const u = c - 1.2, tuck = sm((c - 5.6) / .9);
-          sInv = 180; sSpin = 1; sHop = 0;
-          sP.yaw = .45 + 2 * Math.PI * (1.25 * Math.min(u, 4.4) + 2.15 * Math.max(0, u - 4.4));
-          sP.laU = lerp(-82, -38, tuck); sP.laE = lerp(42, 86, tuck);
-          sP.raU = lerp(82, 38, tuck); sP.raE = lerp(-42, -86, tuck);
-          sP.lfx = lerp(-30, -9, tuck); sP.lfy = lerp(-6, -12, tuck);
-          sP.rfx = lerp(30, 17, tuck); sP.rfy = lerp(-6, 5, tuck);
+          // 벌린 다리를 접을 때 가속하고 착지 전에 감속해 정면에서 멈춘다.
+          const u = (c-1.2)/8.6, tuck = sm((u-.37)/.28);
+          const turns = 8 - .45/(2*Math.PI);
+          const phase = u*u*(2-u*u);
+          sInv = 180; sSpin = 1;
+          sP.yaw = .45 + 2*Math.PI*turns*phase;
+          sP.tilt = 4*Math.sin(sP.yaw)*Math.sin(Math.PI*u);
+          sP.hipX = 3*Math.sin(sP.yaw)*Math.sin(Math.PI*u);
+          const lift = sm(u/.12);
+          sP.laU = lerp(-138,lerp(-82,-38,tuck),lift); sP.laE = lerp(-162,lerp(42,86,tuck),lift);
+          sP.raU = -sP.laU; sP.raE = -sP.laE;
+          const open = sm(u/.14)*(1-tuck), plant = sm((u-.88)/.12);
+          sP.lfx = lerp(-24-17*open,-24,tuck); sP.lfy = -8+3*tuck;
+          sP.rfx = lerp(24+17*open,16,tuck); sP.rfy = -8+11*tuck;
+          sP.laU = lerp(sP.laU,-120,plant); sP.laE = lerp(sP.laE,-140,plant);
+          sP.raU = lerp(sP.raU,120,plant); sP.raE = lerp(sP.raE,140,plant);
           sP.crouch = lerp(.2, 3.0, tuck); sP.brow = -8; sP.mouth = .95; sP.spark = 1;
         } else {
           // 킵업 스프링 점프 → 비보이 팔짱 프리즈 착지!
@@ -2194,7 +2378,7 @@
           sP.chestPop = 4.6 * lock;
           sP.laU = lerp(-120, -44, lock); sP.laE = lerp(-140, 88, lock);
           sP.raU = lerp(120, 44, lock); sP.raE = lerp(140, -88, lock);
-          sP.lfx = -17; sP.rfx = 17; sP.brow = -10 * lock; sP.mouth = .85; sP.spark = Math.exp(-Math.max(0, u - .5) * 3);
+          sP.lfx = lerp(-24,-17,flipUp); sP.lfy = -5*(1-flipUp); sP.rfx = lerp(16,17,flipUp); sP.rfy = 3*(1-flipUp); sP.brow = -10 * lock; sP.mouth = .85; sP.spark = Math.exp(-Math.max(0, u - .5) * 3);
         }
       } else if (sq < 29) {
         // 산타가 썰매 좌석으로 멋지게 점프 탑승!
@@ -2297,14 +2481,8 @@
           // 산타 센터 + 루돌프 양옆 100% 칼군무 팝핀!
           rOp = 1; rP.quad = 0;
           const d = sq + 6;
-          const pIdx = idx === 0 ? 0 : 2;   // 도미노 웨이브 순서: 0(왼 루돌프) → 1(센터 산타) → 2(오른 루돌프)
           let dp;
-          if (d < 4) dp = poppingPose('fresno', d, pIdx, sideSign, ph);
-          else if (d < 8) dp = poppingPose('toyman', d - 4, pIdx, sideSign, ph);
-          else if (d < 12) dp = poppingPose('tut', d - 8, pIdx, sideSign, ph);
-          else if (d < 14.5) dp = poppingPose('wave', d - 12, pIdx, sideSign, ph);
-          else if (d < 16.5) dp = poppingPose('strobe', d - 14.5, pIdx, sideSign, ph);
-          else if (d < 18.5) dp = poppingPose('fresno', d - 16.5, pIdx, sideSign, ph);
+          if (d < 18.5) dp = trioPose(d, ph);
           else {
             // 클라이막스 예고 — 좌우로 살짝 벌리며 중앙 산타를 향해 하이프 포즈!
             const u = sm((d - 18.5) / 1.5);
