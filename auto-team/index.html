@@ -91,8 +91,9 @@
       if (d.film === "fade" || d.film === "stop") { opened = false; if (window.KHTeamNarr && window.KHTeam) KHTeamNarr.enter(0, KHTeam.step); }
     });
     addEventListener("keydown", e => {
+      // Esc 는 깨워지기 전에도 올린다(2026-12-13 — 층이 다 읽히기 전에 열려 wake 를 놓치면 Esc 까지 버려 검은 화면에서 나갈 길이 없었다). 층이 닫혀 있으면 덱이 무시한다
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); post({ deck: "film-close" }); return; }
       if (!opened) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 숨은 채 받은 키는 버린다
-      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); post({ deck: "film-close" }); }
     }, true);
   })();
 </script>

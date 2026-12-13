@@ -500,13 +500,43 @@
       bell.setAttribute('cx', bxBell.toFixed(1)); bell.setAttribute('cy', byBell.toFixed(1));
       bellSlit.setAttribute('cx', bxBell.toFixed(1)); bellSlit.setAttribute('cy', (byBell + 1.1).toFixed(1));
 
+      // 비행 정점에서 앞발은 앞으로, 뒷발은 뒤로 뻗는다. 회수할 때는 발굽이 관절보다 늦게 따라온다.
+      // 각도는 아래쪽 수직선 기준. 회전 중에는 진행 방향 성분만 화면에 투영한다.
+      const drawAirLeg = (leg, front) => {
+        const phase = P.galPhase - Math.PI / 2 + leg.sgn * .32;
+        const reach = Math.cos(phase), sweep = Math.sin(phase);
+        let x = bx + dir * (front ? 15 : -16) + leg.sgn * (2 + 5 * Math.abs(cy));
+        let y = by + (front ? 4 : 6);
+        let path = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+        const segment = (length, angle) => {
+          x += dir * length * Math.sin(angle * D2R);
+          y += length * Math.cos(angle * D2R);
+          path += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+        };
+        if (front) {
+          segment(18, 41 + 29 * reach - 14 * sweep);
+          leg.lh.setAttribute('d', path);
+          segment(18, -12 + 70 * reach + 25 * sweep);
+        } else {
+          segment(13, 5 - 48 * reach + 12 * sweep);
+          leg.lh.setAttribute('d', path);
+          segment(12, -54 - 12 * reach - 20 * sweep);
+          segment(14, -18 - 46 * reach - 32 * sweep);
+        }
+        leg.lo.setAttribute('d', path);
+        leg.lm.setAttribute('d', path);
+        leg.hoof.setAttribute('cx', x.toFixed(1));
+        leg.hoof.setAttribute('cy', (y + 1).toFixed(1));
+      };
+
       // 뒷다리 (이족: 2관절 IK 팝핀 / 사족: 힘찬 질주 도약)
       const drawHind = (lg, fx0, fy0) => {
+        if (P.airGal) return drawAirLeg(lg, false);
         if (q > .5) {
           const phase = (P.galPhase || 0) + (lg.sgn > 0 ? .22 : 0);
           const sw = Math.sin(phase), cw = Math.cos(phase);
           const ox = bx - dir * 16 + lg.sgn * (2+5*Math.abs(cy)), oy = by + 6;
-          const fx = ox + dir * (-8 + 19 * sw), fy = Math.min(0, -10 + 14 * Math.max(0, cw) - (P.airGal ? 9 : 0));
+          const fx = ox + dir * (-8 + 19 * sw), fy = Math.min(0, -10 + 14 * Math.max(0, cw));
           const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 19.5, 19.5, -dir * .72);
           const d = `M${ox.toFixed(1)} ${oy.toFixed(1)}L${kx.toFixed(1)} ${ky.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
           lg.lo.setAttribute('d', d); lg.lm.setAttribute('d', d);
@@ -528,11 +558,12 @@
 
       // 앞다리 (이족: 산타와 칼군무 직각 팝핀 팔 / 사족: 앞발 뻗어 달리기)
       const drawFront = (ag, uDeg, eDeg) => {
+        if (P.airGal) return drawAirLeg(ag, true);
         if (q > .5) {
           const phase = (P.galPhase || 0) + Math.PI * .78 + (ag.sgn > 0 ? .24 : 0);
           const sw = Math.sin(phase), cw = Math.cos(phase);
           const ox = bx + dir * 15 + ag.sgn * (2+6*Math.abs(cy)), oy = by + 4;
-          const fx = ox + dir * (6 + 21 * sw), fy = Math.min(0, -11 + 15 * Math.max(0, cw) - (P.airGal ? 12 : 0));
+          const fx = ox + dir * (6 + 21 * sw), fy = Math.min(0, -11 + 15 * Math.max(0, cw));
           const [kx, ky, ex, ey] = ik2(ox, oy, fx, fy, 19, 18.5, dir * .68);
           const d = `M${ox.toFixed(1)} ${oy.toFixed(1)}L${kx.toFixed(1)} ${ky.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
           ag.lo.setAttribute('d', d); ag.lm.setAttribute('d', d);
@@ -1178,7 +1209,8 @@
       return { ambient: pAur * master, auroraShow: auroraShow * master, superShow: superShow * master, elsaActive: elsaStart >= 0, superActive: superStart >= 0 };
     }
 
-    return { root, render, triggerElsa, triggerSuperAurora, layers: bodyLayers };
+    const crownReady = () => !castleHidden && crownHit.style.pointerEvents === 'auto';   // 꼭대기 눈결정이 드러나 클릭할 수 있는 때
+    return { root, render, triggerElsa, triggerSuperAurora, crownReady, layers: bodyLayers };
   }
 
   /* ── 소나무 · 잣나무 크리스마스 트리 정교한 장식 리그 (가랜드 · 3D 오너먼트 · 반짝이는 요정 전구 · 황금 별 탑퍼) ── */
@@ -1405,7 +1437,7 @@
 
   /* ── 메인 크리스마스 피날레 컨트롤러 ────────────────────────────────────────────────── */
   // 썰매가 가장 가까운 구간에 캐럴 재생 시각으로 인사와 종소리를 맞춘다.
-  function createGreeting(svg, NS) {
+  function createGreeting(svg, NS, onStart) {
     svg.style.pointerEvents = 'none';
     svg.style.display = 'none';
     const add = (tag, attrs, parent = svg) => svgEl(NS, tag, attrs, parent);
@@ -1482,48 +1514,16 @@
       return { star, x:662*Math.cos(a), y:145*Math.sin(a)+82*Math.cos(a)**2 };
     });
 
-    let audio, bus, played = false;
-    function unlock() {
-      if (!window.AudioContext || new URLSearchParams(location.search).has('print')) return;
-      audio ??= new AudioContext();
-      if (audio.state === 'suspended') audio.resume().catch(()=>{});
-      if (audio.state === 'running') {
-        document.removeEventListener('pointerdown', unlock);
-        document.removeEventListener('keydown', unlock);
-      }
-    }
-    document.addEventListener('pointerdown', unlock, {passive:true});
-    document.addEventListener('keydown', unlock);
-    function chime() {
-      unlock();
-      if (!audio || audio.state !== 'running') return;
-      const volume = window.deckBgm?.get() ?? .25;
-      if (!volume || window.__coverCarol?.muted) return;
-      bus = audio.createGain();
-      bus.gain.value = Math.min(.46, volume*1.15);
-      bus.connect(audio.destination);
-      // 짧은 금속성 배음 위에 고음이 차례로 겹쳐 울린다.
-      [0,7,12,16,19,24,19,16,12,19,24,28,31].forEach((note,i) => {
-        const start = audio.currentTime + i*.073;
-        for (const [ratio,level,tail] of [[1,.19,1.48],[2.73,.045,.38],[4.14,.02,.18]]) {
-          const tone = audio.createOscillator(), gain = audio.createGain();
-          tone.frequency.value = 659.25 * 2**(note/12) * ratio;
-          gain.gain.setValueAtTime(0,start);
-          gain.gain.linearRampToValueAtTime(level,start+.005);
-          gain.gain.exponentialRampToValueAtTime(.0001,start+tail);
-          tone.connect(gain).connect(bus);
-          tone.start(start);
-          tone.stop(start+tail);
-        }
-      });
-    }
+    // 인사가 뜨는 순간의 소리 · 효과 — 종전 금속성 차임(Web Audio)을 걷고(2026-12-13 사용자 지시),
+    // 얼음성 꼭대기 눈결정 클릭과 같은 효과음 · 초특급 오로라를 부르는 onStart 로 바꿨다
+    let played = false;
     const greet = t => {
       if (t < 6.55 || t >= 9.65) {
-        if (played) { bus?.disconnect(); bus = null; played = false; }
+        played = false;
         if (svg.style.display !== 'none') svg.style.display = 'none';
         return;
       }
-      if (!played && t < 8.5) { chime(); played = true; }
+      if (!played && t < 8.5) { played = true; onStart?.(); }
       svg.style.display = '';
       const age = t-6.55, fade = sm((t-9.03)/.62), live = 1-fade;
       const grow = sm(age/1.05);
@@ -1594,7 +1594,11 @@
     const stageSvg = mkSvg(6);
     const snowFrontCv = mkCanvas(7, true);
     const greetingSvg = mkSvg(8);
-    const greet = createGreeting(greetingSvg, NS);
+    // 'Merry Christmas' 인사가 뜰 때 — 꼭대기 눈결정 클릭과 같은 효과음 · 초특급 오로라 · 눈결정 광채(2026-12-13 사용자 지시).
+    // 성 꼭대기가 아직 드러나지 않았으면(첫 비행 · 캐럴 6.5초 무렵) 눈결정 광채 없이 같은 효과음만 낸다
+    const greet = createGreeting(greetingSvg, NS, () => {
+      if (iceCastle && iceCastle.crownReady()) iceCastle.triggerSuperAurora(); else playAuroraSfx(1.2);
+    });
     const ctxBack = snowBackCv.getContext('2d');
     const ctxFront = snowFrontCv.getContext('2d');
 
@@ -1683,7 +1687,7 @@
     function drawElsaAuroraAndDust(cBack, cFront, auroraShow, superShow, now, ambient = 0, greetShow = 0) {
       const dt = clamp(now - lastDustNow, 0, .06);
       lastDustNow = now;
-      const greetLead = greetShow > superShow;
+      const greetLead = greetShow > .02 && greetShow >= superShow;   // 인사가 눈결정 효과를 함께 부를 때(둘 다 1)도 인사 글자 기준으로 펼친다
       if (greetLead) superShow = greetShow;
       const ox = greetLead ? 800 : 345, oy = greetLead ? 165 : 58;
       const totalAur = Math.max(auroraShow, superShow, ambient*.39);
@@ -2291,6 +2295,10 @@
     let stageShown = true;
     const showStage = v => { if (stageShown !== v) { stageShown = v; stageSvg.style.display = v ? '' : 'none'; } };
     let directCarol = false, snowPaused = false, snowMix = 1;
+    // 앙코르 비행(2026-12-13 사용자 지시) — 캐럴(얼음성) 장면에서 '(주)건화 환경평가부'를 누르면 그 시각(캐럴 재생 시각)부터
+    // 첫 비행과 같은 10초 궤도로 썰매가 하늘을 한 바퀴 돌며 'Merry Christmas' 인사를 띄우고 화면 밖으로 떠난다. null = 앙코르 없음
+    let encoreT0 = null;
+    const ENCORE_LEN = 11.6;   // 인사 배경(greet.aura)이 꺼지는 시각까지
 
     // 1쪽 '정필수 상무' 클릭 단축 동작:
     //   1회 클릭 → 즉시 캐럴 음악 전환 + 크리스마스 트리 완성 · 왼쪽 겨울왕국 얼음의 성 생성 시작
@@ -2299,11 +2307,22 @@
     if (signEl) {
       if (signEl._xmasClick) signEl.removeEventListener('click', signEl._xmasClick);
       if (signEl._xmasDown) signEl.removeEventListener('pointerdown', signEl._xmasDown);
+      const carolNow = () => { const ca = window.__coverAudio, el = window.__coverCarol; return ca && ca.isCarol && ca.isCarol() && el ? el : null; };
       const onNameDown = e => {
-        if (!e.target.closest('img, .kh') && e.target.closest('.cv-jps, span')) e.stopPropagation();
+        if (e.target.closest('.kh')) { if (carolNow()) e.stopPropagation(); return; }
+        if (!e.target.closest('img') && e.target.closest('.cv-jps, span')) e.stopPropagation();
       };
       const onNameClick = e => {
-        if (e.target.closest('img, .kh')) return;
+        if (e.target.closest('.kh')) {   // 앙코르 비행 — 캐럴 장면에서만, 비행 · 인사가 진행 중이면 무시
+          const el = carolNow();
+          if (!el) return;
+          e.stopPropagation();
+          const ct = el.currentTime || 0;
+          const firstFlight = !directCarol && ct < ENCORE_LEN;
+          if (!firstFlight && (encoreT0 === null || ct - encoreT0 >= ENCORE_LEN)) encoreT0 = ct;
+          return;
+        }
+        if (e.target.closest('img')) return;
         if (!e.target.closest('.cv-jps, span')) return;
         e.stopPropagation();
         const ca = window.__coverAudio;
@@ -2332,6 +2351,7 @@
       directCarol = false;
       snowPaused = false;
       snowMix = 1;
+      encoreT0 = null;
       skyEl.setAttribute('opacity', '0');
       starsG.setAttribute('opacity', '0');
       spotEl.setAttribute('opacity', '0');
@@ -2391,10 +2411,12 @@
         put(driftEl, 'opacity', (.92 * master).toFixed(3));
         put(spotEl, 'opacity', (directCarol ? 0 : clamp(.65 * (1 - sm(ct / 2.4)) * master, 0, 1)).toFixed(3));
 
-        // 이름 클릭으로 캐럴만 재생할 때는 비행을 건너뛴다.
-        const flightU = directCarol ? 9 : ct/10;
+        // 이름 클릭으로 캐럴만 재생할 때는 비행을 건너뛴다. 앙코르 비행(회사 · 부서명 클릭)은 누른 시각부터의 경과로 같은 비행 · 인사를 다시 돈다.
+        if (encoreT0 !== null && (ct < encoreT0 || ct - encoreT0 >= ENCORE_LEN)) encoreT0 = null;   // 끝났거나 캐럴이 처음으로 돌아감
+        const fc = encoreT0 !== null ? ct - encoreT0 : (directCarol ? -1 : ct);   // 비행 · 인사 시계(-1 = 없음)
+        const flightU = fc < 0 ? 9 : fc/10;
         const inFlight = flightU < 1;
-        greet(directCarol ? -1 : ct);
+        greet(fc);
         showStage(inFlight);
         const phC = 197 + ct * 2.5;
         if (inFlight) {
@@ -2485,9 +2507,9 @@
 
         drawSnowLayer(ctxBack, backFlakes, snowDensity, timeSec, gust, null, trailInfo, fallScale);
         drawSnowLayer(ctxFront, frontFlakes, snowDensity * 1.05, timeSec + .15, gust * 1.1, null, null, fallScale * .95);
-        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now, castleState.ambient, directCarol ? 0 : greet.aura(ct) * master);
+        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now, castleState.ambient, fc < 0 ? 0 : greet.aura(fc) * master);
 
-        lastState = { phase: inFlight ? 'carol-flight' : 'carol-christmas-tree', carolTime: +ct.toFixed(2), treeGrow: +treeGrow.toFixed(2), snow: +snowDensity.toFixed(2), snowPaused, elsa: !!castleState.elsaActive, frozenTree: !!frozenState.active, superAurora: !!castleState.superActive, aurora: +(castleState.auroraShow || 0).toFixed(2) };
+        lastState = { phase: inFlight ? (encoreT0 !== null ? 'carol-encore-flight' : 'carol-flight') : 'carol-christmas-tree', carolTime: +ct.toFixed(2), treeGrow: +treeGrow.toFixed(2), snow: +snowDensity.toFixed(2), snowPaused, elsa: !!castleState.elsaActive, frozenTree: !!frozenState.active, superAurora: !!castleState.superActive, aurora: +(castleState.auroraShow || 0).toFixed(2) };
         return { dim: master, treeGrow, liftTrees: treeGrow > .02, carolActive: true };
       }
 

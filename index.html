@@ -265,6 +265,7 @@
   /* 표지 SDGs 지구본(2026-11-26) — 캔버스 자리 · 크기는 graph/sdg_globe.js 가 칸에 맞춰 정한다. 로고는 칸 왼쪽 아래 */
   .hero .globebox .sdgglobe{position:absolute;opacity:0;transition:opacity .8s}
   .hero .globebox .sdgglobe.ready{opacity:1}
+  .cover1 .cover-cinema:not(:hover) > [data-close]{visibility:hidden}
   .hero .herosign{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:clamp(12px,calc(1.2 * var(--vw)),20px);
     padding:clamp(4px,calc(.6 * var(--vh)),8px) 0 var(--sign-bottom)}
   .hero .herosign img{display:block;height:var(--sign-logo-height);width:auto}
@@ -4036,25 +4037,25 @@
      2023년의 예견(AutoGPT · 게이츠 개인 비서형)과 달리 보편화는 코딩 에이전트에서 출발 — 같은 날 2차 지시로 두 판(.kv)을 크고 상징적으로, 머리의 '1-6' 을 뺐다.
      근거 sources.md '웨비나 판 32쪽 업무 지식의 명세화'. '코드는 실행 결과로 검증' · 4단계 · 축적 대상의 전환은 발표자 해석 · 전망(화면에 표시) -->
 <style>
-  .kn-axis{position:relative;display:grid;grid-template-columns:repeat(3,1fr);column-gap:34px;padding-top:24px}
-  .kn-axis::before{content:"";position:absolute;left:0;right:0;top:4px;height:4px;border-radius:2px;background:linear-gradient(90deg,#E8860C 0 33.3%,#7E57C2 33.3% 66.6%,#1E7FD8 66.6%)}
-  /* 세 단계 색 구분(2026-12-06 4차 사용자 지시) — 주황 · 보라 · 파랑 */
-  .kn-st.c1{--c:#E8860C;--cb:rgba(232,134,12,.08)} .kn-st.c2{--c:#7E57C2;--cb:rgba(126,87,194,.08)} .kn-st.c3{--c:#1E7FD8;--cb:rgba(30,127,216,.08)}
+  .kn-axis{position:relative;display:grid;grid-template-columns:repeat(4,1fr);column-gap:26px;padding-top:24px}
+  .kn-axis::before{content:"";position:absolute;left:0;right:0;top:4px;height:4px;border-radius:2px;background:linear-gradient(90deg,#E8860C 0 25%,#0E9F8E 25% 50%,#7E57C2 50% 75%,#1E7FD8 75%)}
+  /* 단계 색 구분(2026-12-06 4차 사용자 지시) — 주황 · 보라 · 파랑. 2026-12-13 사용자 지시로 둘째 단계 'AI 래핑 서비스'(청록 c1w)를 끼웠다 — 같은 날 교정으로 '발굴'을 빼 다른 단계처럼 기술 이름으로, 셋째 단계 시기를 2022 → 2023 시작으로(띠 순서와 연도 일치) */
+  .kn-st.c1{--c:#E8860C;--cb:rgba(232,134,12,.08)} .kn-st.c1w{--c:#0E9F8E;--cb:rgba(14,159,142,.08)} .kn-st.c2{--c:#7E57C2;--cb:rgba(126,87,194,.08)} .kn-st.c3{--c:#1E7FD8;--cb:rgba(30,127,216,.08)}
   .kn-st{position:relative;padding:8px 14px 9px;border-left:5px solid var(--c);border-radius:0 10px 10px 0;background:var(--cb)}
   .kn-st::before{content:"";position:absolute;left:-5px;top:-26px;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px #fff}
   .kn-st i{display:block;font-style:normal;font-family:"Inter",var(--f);font-size:16px;font-weight:800;color:var(--c);letter-spacing:.01em}
-  .kn-st b{display:block;margin:2px 0 3px;font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.2;color:var(--c);word-break:keep-all}
+  .kn-st b{display:block;margin:2px 0 3px;font-size:27px;font-weight:800;letter-spacing:-.04em;line-height:1.2;color:var(--c);word-break:keep-all}
   .kn-st p{margin:0;font-size:15px;line-height:1.45;color:var(--t-mut);letter-spacing:-.015em;word-break:keep-all}
   .kn-st p u{text-decoration:none;font-weight:700;color:var(--t-dim)}
   /* 불변 띠 — 위 세 단계(바뀌는 구현 기술) 아래를 받치는 바닥(2026-12-06 3차 사용자 지시 — 업무 지식의 명세화는 다음 단계가 아니라 지금도 하는 본연의 업무) */
-  .kn-fix{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:18px;margin-top:14px;padding:11px 20px;border-radius:12px;border:2px solid var(--brand);background:linear-gradient(90deg,rgba(0,160,64,.10),rgba(63,160,216,.06))}
+  .kn-fix{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:18px;margin-top:10px;padding:11px 20px;border-radius:12px;border:2px solid var(--brand);background:linear-gradient(90deg,rgba(0,160,64,.10),rgba(63,160,216,.06))}
   .kn-fix i{font-style:normal;display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:800;letter-spacing:.03em;color:#fff;background:var(--brand);padding:4px 13px;border-radius:999px;white-space:nowrap}
   .kn-fix i svg{width:15px;height:15px}
   .kn-fix b{font-size:25px;font-weight:800;letter-spacing:-.04em;white-space:nowrap;background-image:var(--g-green);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
   .kn-fix span{font-size:17px;line-height:1.4;letter-spacing:-.02em;color:var(--t-mut)}
   .kn-fix span strong{color:var(--t-navy);font-weight:800}
   /* 예견 → 실제 두 판 — 왼쪽은 점선 · 옅은 판(예견), 오른쪽은 짙은 터미널 판(실제) */
-  .kv{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1.18fr);align-items:stretch;margin-top:16px}
+  .kv{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1.18fr);align-items:stretch;margin-top:10px}
   .kv-c{position:relative;border-radius:18px;padding:16px 28px 16px;display:flex;flex-direction:column;gap:10px}
   .kv-c.pr{background:#F4F5F7;border:2.5px dashed #b9c0cc}
   .kv-c.re{background:linear-gradient(135deg,#0d1b2c 0%,#12304a 60%,#0f3b34 100%);color:#e6eef6;box-shadow:0 14px 34px rgba(15,40,60,.28)}
@@ -4082,7 +4083,7 @@
   .kv-ar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
   .kv-ar svg{width:130px;height:70px}
   .kv-ar span{font-size:15px;font-weight:800;line-height:1.35;text-align:center;letter-spacing:-.02em;color:var(--accent)}
-  .kn-key{margin:22px 0 0;padding:12px 22px;border-left:6px solid var(--brand);background:rgba(0,160,64,.06);font-size:27px;font-weight:300;letter-spacing:-.035em;color:var(--t-mut)}
+  .kn-key{margin:8px 0 0;padding:9px 22px;border-left:6px solid var(--brand);background:rgba(0,160,64,.06);font-size:27px;font-weight:300;letter-spacing:-.035em;color:var(--t-mut)}
   .kn-key b{font-weight:800;color:var(--t-navy);box-shadow:inset 0 -.26em rgba(144,195,31,.38)}
 </style>
 <section class="slide pro" data-key="knowledge-spec" id="s-knowledge-spec" data-title="변하는 구현 기술 · 불변의 업무 지식">
@@ -4092,13 +4093,14 @@
     <h2 class="htop">AI 자동화 역량의 이동 — <em>변하는 구현 기술 · 불변의 업무 지식</em></h2>
     <div class="kn-axis">
       <div class="kn-st c1"><i>2022 – 2023</i><b>프롬프트 엔지니어링</b><p><u>설계 대상 — 질문</u> · 질문 문장 · 예시 · 응답 형식</p></div>
-      <div class="kn-st c2"><i>2022 – 2025</i><b>에이전트 프레임워크</b><p><u>설계 대상 — 실행 흐름</u> · LangChain · LangGraph · ADK</p></div>
+      <div class="kn-st c1w"><i>2023 – 2024</i><b>AI 래핑 서비스</b><p><u>설계 대상 — 업무별 서비스</u> · 생성 AI API 위 화면 · 프롬프트 탑재 · GPTs</p></div>
+      <div class="kn-st c2"><i>2023 – 2025</i><b>에이전트 프레임워크</b><p><u>설계 대상 — 실행 흐름</u> · LangChain · LangGraph · ADK</p></div>
       <div class="kn-st c3"><i>2025 – 2026</i><b>코딩 에이전트의 보편화</b><p><u>설계 대상 — 업무 지시</u> · 계획 · 도구 호출 · 기억 · 분업 내장</p></div>
     </div>
     <div class="kn-fix"><i><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="1.6" fill="#fff"/><path d="M5 7 V5 a3 3 0 0 1 6 0 V7" fill="none" stroke="#fff" stroke-width="1.8"/></svg>AI 기술이 발전해도 불변</i><b>업무 지식의 명세화</b><span>평가 절차 · 판단 기준 · 검증 기준 · 보고서 양식 — <strong>지금도 수행 중인 평가 기술자 본연의 업무</strong> · 어느 단계의 도구에서나 에이전트의 작업 기준</span></div>
     <div class="kv">
       <div class="kv-c pr">
-        <span class="kv-tag">2023 예견</span>
+        <span class="kv-tag">2023 기대</span>
         <div class="kv-h">
           <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="6" y="12" width="52" height="40" rx="10" fill="none" stroke="#a3abb8" stroke-width="4" stroke-dasharray="7 5"/><path d="M18 52 L14 66 L30 52" fill="none" stroke="#a3abb8" stroke-width="4" stroke-linejoin="round"/><circle cx="21" cy="32" r="3.5" fill="#a3abb8"/><circle cx="32" cy="32" r="3.5" fill="#a3abb8"/><circle cx="43" cy="32" r="3.5" fill="#a3abb8"/><text x="66" y="30" font-size="26" font-weight="800" fill="#c3c9d3" font-family="Inter,sans-serif">?</text></svg>
           <b>개인 비서형 에이전트<small>앱 대신 말로 지시 — 일정 · 예약 등 일상 업무 대리</small></b>
@@ -4110,7 +4112,7 @@
       </div>
       <div class="kv-ar">
         <svg viewBox="0 0 130 70" aria-hidden="true"><defs><linearGradient id="kv-g" x1="0" x2="1"><stop offset="0" stop-color="#c3c9d3"/><stop offset="1" stop-color="#00A040"/></linearGradient></defs><path d="M6 27 H86 V10 L124 35 L86 60 V43 H6 Z" fill="url(#kv-g)"/></svg>
-        <span>예견과 다른<br>보편화 경로</span>
+        <span>기대와 다른<br>보편화 경로</span>
       </div>
       <div class="kv-c re">
         <span class="kv-tag">2025 – 2026 실제</span>
@@ -4123,9 +4125,9 @@
       </div>
     </div>
     <p class="kn-key">축적 대상 — 도구마다 바뀌는 구현 기법이 아닌 <b>평가 절차 · 판단 기준 · 검증 기준의 명세</b></p>
-    <p class="pro-n">시기 구분은 설명용 분석 틀로 겹침 · 불변 띠는 발표자 관점 — AI 기술 발전 속도 전망은 엇갈림: METR(2025.03) 에이전트 수행 가능 작업 길이 약 7개월마다 2배(소프트웨어 과제 · 추세 외삽) · Karpathy(2025.10) '에이전트의 10년' · 개발자 조사는 국내 환경영향평가 실무 수치가 아님</p>
+    <p class="pro-n">시기 구분은 설명용 분석 틀(겹침) · 불변 띠는 발표자 관점 · 발전 속도 전망 엇갈림 — METR(2025.03) 작업 길이 약 7개월마다 2배(소프트웨어 과제 외삽) · Karpathy(2025.10) '에이전트의 10년' · 개발자 조사는 국내 실무 수치 아님</p>
   </div>
-  <div class="foot"><span>자료 — Gates Notes · AutoGPT · LangChain · Google ADK · JetBrains 2026 · METR · Dwarkesh(2026.12.06 확인)</span><span class="r"></span></div>
+  <div class="foot"><span>자료 — Gates Notes · AutoGPT · OpenAI GPT Store · LangChain · Google ADK · JetBrains 2026 · METR · Dwarkesh(2026.12.06 · 12.13 확인)</span><span class="r"></span></div>
 </section>
 
 <!-- AI 도구 변화 대응 원칙 (2026-12-06 신설, 사용자 지시 — 32쪽 다음, 1장 맺음 메시지).
@@ -4177,17 +4179,20 @@
     <div class="ka">
       <div class="ka-l">
         <p class="cap">유행 추종의 순환 — 도구 교체마다 기능 학습의 반복</p>
-        <svg viewBox="0 0 640 320" role="img" aria-label="프롬프트 엔지니어링, 에이전트 구축 기법, 코딩 에이전트, 다음 도구로 이어지는 추격의 순환">
+        <svg viewBox="0 0 640 320" role="img" aria-label="프롬프트 엔지니어링, AI 래핑 서비스, 에이전트 프레임워크, 코딩 에이전트, 다음 도구로 이어지는 추격의 순환">
           <defs><marker id="ka-m" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#8b93a5"/></marker></defs>
           <ellipse class="ka-trk" cx="320" cy="160" rx="215" ry="120"/>
-          <path class="ka-arc" marker-end="url(#ka-m)" d="M427.5 56.1 A215 120 0 0 1 506.2 100"/>
-          <path class="ka-arc" marker-end="url(#ka-m)" d="M506.2 220 A215 120 0 0 1 427.5 263.9"/>
-          <path class="ka-arc" marker-end="url(#ka-m)" d="M212.5 263.9 A215 120 0 0 1 133.8 220"/>
-          <path class="ka-arc" marker-end="url(#ka-m)" d="M133.8 100 A215 120 0 0 1 212.5 56.1"/>
-          <g class="ka-nd"><rect x="225" y="18" width="190" height="44" rx="12"/><text x="320" y="46">프롬프트 엔지니어링</text></g>
-          <g class="ka-nd"><rect x="440" y="130" width="190" height="60" rx="12"/><text x="535" y="157">에이전트 구축 기법</text><text class="s" x="535" y="178">LangGraph 등</text></g>
-          <g class="ka-nd"><rect x="225" y="250" width="190" height="60" rx="12"/><text x="320" y="277">코딩 에이전트</text><text class="s" x="320" y="298">Claude Code 등</text></g>
-          <g class="ka-nd q"><rect x="10" y="138" width="190" height="44" rx="12"/><text x="105" y="166">다음 도구 ?</text></g>
+          <!-- 2026-12-13 사용자 지시 — 'AI 래핑 서비스'를 프롬프트 엔지니어링 다음에 끼워 다섯 마디 순환(38쪽 단계 띠와 같은 순서). 같은 날 교정 — 마디 이름 · 예시를 38쪽 단계 띠와 같은 낱말로(에이전트 프레임워크 · GPTs) -->
+          <path class="ka-arc" marker-end="url(#ka-m)" d="M430.7 57.1 A215 120 0 0 1 478.5 78.9"/>
+          <path class="ka-arc" marker-end="url(#ka-m)" d="M534.9 164.2 A215 120 0 0 1 513.2 212.6"/>
+          <path class="ka-arc" marker-end="url(#ka-m)" d="M338.7 279.5 A215 120 0 0 1 308.7 279.8"/>
+          <path class="ka-arc" marker-end="url(#ka-m)" d="M130.2 216.3 A215 120 0 0 1 105.0 161.0"/>
+          <path class="ka-arc" marker-end="url(#ka-m)" d="M145.0 90.3 A215 120 0 0 1 202.9 59.4"/>
+          <g class="ka-nd"><rect x="224" y="18" width="192" height="44" rx="12"/><text x="320" y="46">프롬프트 엔지니어링</text></g>
+          <g class="ka-nd"><rect x="424" y="93" width="200" height="60" rx="12"/><text x="524" y="120">AI 래핑 서비스</text><text class="s" x="524" y="141">GPTs 등</text></g>
+          <g class="ka-nd"><rect x="354" y="227" width="184" height="60" rx="12"/><text x="446" y="254">에이전트 프레임워크</text><text class="s" x="446" y="275">LangGraph 등</text></g>
+          <g class="ka-nd"><rect x="102" y="227" width="184" height="60" rx="12"/><text x="194" y="254">코딩 에이전트</text><text class="s" x="194" y="275">Claude Code 등</text></g>
+          <g class="ka-nd q"><rect x="41" y="101" width="150" height="44" rx="12"/><text x="116" y="129">다음 도구 ?</text></g>
           <text class="ka-ct" x="320" y="154" font-size="26" font-weight="800" fill="#7a2e2e">끝없는 추격</text>
           <text class="ka-ct" x="320" y="182" font-size="15" font-weight="600" fill="#8b93a5">짧아지는 기능 지식의 유효기간</text>
         </svg>
@@ -6885,7 +6890,10 @@
        층이 열리면 작은 덱이 { film:'wake' } 를 받아 1단계로 넘어가고, 그다음 조작(다음 · 이전 키)은 작은 덱이 원본대로 받는다.
        맺음에서 다음 키 → 원본대로 지구가 모래바람으로 흩어진 뒤 { deck:'film-close', soft, next } 를 올려 보낸다 — 층을 흐려 걷고 12쪽으로. Esc 는 닫고 11쪽에 남는다.
        자산(지도 4 MB · 로봇 3.5 MB · 시연 화면 영상 71 MB)이 무거워 11쪽에 들어선 뒤에 받는다(preloadAt 10) */
-    10: { src: 'auto-team/index.html?v=20261211', preloadAt: 10, nextOpen: true, softClose: true },
+    /* fwdKeys(2026-12-13 — 사용자 신고 '맺음에서 다음을 누르면 검은 화면에 멈춘다') — 포커스가 프레임에 넘어가지 못하고 덱에 남으면(file:// 에서 contentWindow.focus 가
+       듣지 않을 때 · 덱 쪽을 누른 뒤) 다음 · 이전 키와 ▶ ◀ 단추를 덱이 받아 그냥 버렸다. 그러면 말이 끝나 로봇이 걷힌 어두운 맺음 화면에서 나갈 수 없었다.
+       층이 열린 동안 받은 다음 · 이전은 작은 덱 엔진(kh-deck.js)이 아는 { khv:'key', key } 로 넘기고 포커스도 다시 넘긴다 */
+    10: { src: 'auto-team/index.html?v=20261213', preloadAt: 10, nextOpen: true, softClose: true, fwdKeys: true },
     54: { src: 'graph/04-media_ai_flow.html?v=20261126', preloadAt: 53, nextClose: true, softClose: true },   // 매체별 AI 연구의 흐름(2026-12-07 1장 사례 2 지역개황 6장 신설로 48 → 54, 2026-12-01 1장 AI 자동화 20장 — 26 → 45, 2026-12-04 41쪽 CPU · GPU 장 신설로 45 → 46, 2026-12-06 32쪽 업무 지식의 명세화 장 신설로 46 → 47, 같은 날 33쪽 AI 도구 변화 대응 원칙 장 신설로 47 → 48)
     66: { video: 'video/NO2.mp4', nextOpen: true, nextClose: true },   // NO₂ 애니메이션 전체화면(2026-12-07 1장 사례 2 지역개황 6장 신설로 60 → 66, 38 → 57, 2026-12-04 41쪽 신설로 57 → 58, 2026-12-06 32쪽 신설로 58 → 59, 33쪽 신설로 59 → 60)
   };
@@ -6900,7 +6908,13 @@
   const gcast = { enter: () => {} };   // 10-2쪽 GraphCast — 앞뒤 장에서 three.js · 메쉬를 미리 만든다(아래 #gcslide 스크립트가 채운다)
   /* nextOpen — 그 장에서 처음 '다음'을 누르면 장을 넘기지 않고 영상을 화면 가득 연다. 한 번 더 누르면(nextClose) 닫고 그 장으로 돌아오며, 그다음 '다음'에 장을 넘긴다(14장 NO₂ 영상, 2026-11-17 사용자 지시) */
   let opened = -1;   // 이번에 들어와 nextOpen 으로 이미 연 장
+  /* 층 안의 작은 덱에 다음 · 이전을 넘긴다(위 FILMS fwdKeys) */
+  function fwdKey(key){
+    try { film.contentWindow.focus(); } catch (e) {}
+    try { film.contentWindow.postMessage({ khv: 'key', key }, '*'); } catch (e) {}
+  }
   function advance(d){
+    if (filmOn && FILMS[i] && FILMS[i].fwdKeys) { fwdKey(d > 0 ? 'ArrowRight' : 'ArrowLeft'); return; }
     if (filmOn && d > 0 && FILMS[i] && FILMS[i].nextClose) { closeFilm(!!FILMS[i].softClose); return; }   // softClose — 흐려 걷기(13쪽), 없으면 Esc 처럼 바로
     if (!filmOn && d > 0 && FILMS[i] && FILMS[i].nextOpen && opened !== i) { opened = i; openFilm(); return; }
     const cs = !filmOn && window.conceptSteppers && window.conceptSteppers[i]; if (cs && cs.step(d)) return;   // 내레이션 장(conceptStep) — 단계부터 넘긴다
@@ -7030,6 +7044,14 @@
        넘기므로 그 전환이 재적재에 물려 멎었다(당시 설계 철학 다큐 닫기 직후 1.9초, 실측). 같은 편을 다시 열면 그때 받는다. */
   /* soft(2026-11-17 사용자 지시 — 13쪽 영상 재생 중 다음 키) — 뚝 끊지 않는다. 영상 층을 앞에 둔 채 FILM_FADE 동안 흐려 걷고
      영상에는 { film:'fade' } 로 소리를 내리게 한 뒤, 다 걷히면 endFilm 이 위 두 겹으로 끝낸다. Esc · 닫기 단추는 종전대로 바로 닫는다. */
+  /* 다 읽힌 뒤 한 번 더 깨운다(2026-12-13 — 사용자 신고 '다음을 빠르게 누르면 11쪽에서 검은 화면으로 멈춘다').
+     11쪽에 닿은 뒤 예열(700 ms) 전에 다음을 또 누르면 openFilm 이 막 src 를 넣은 프레임에 { film:'wake' } 를 보내 메시지가 사라졌다.
+     그러면 작은 덱은 어두운 0단계에 남고 받은 키를 '숨은 채 받은 키'로 버린다. 프레임 load 때 열려 있으면 다시 보낸다(작은 덱의 wake 처리는 여러 번 받아도 같다) */
+  film.addEventListener('load', () => {
+    if (!filmOn || film.getAttribute('src') === 'about:blank') return;
+    try { film.contentWindow.focus(); } catch (e) {}
+    try { film.contentWindow.postMessage({ film: 'wake' }, '*'); } catch (e) {}
+  });
   let fadeTimer = 0; const FILM_FADE = 800;
   function endFilm(){
     clearTimeout(fadeTimer); fadeTimer = 0;
@@ -7136,6 +7158,7 @@
        그와 별개로 **명령을 직접 보낸다** — 어느 쪽이 살아 있든 재생이 걸린다.
        (영상 셋 다 `{film:'play'}` 를 안다. 01·02 는 제 안의 수신부가 받는다.) */
     if (filmOn) {
+      if (FILMS[i] && FILMS[i].fwdKeys && (NEXT.includes(e.key) || PREV.includes(e.key))) { e.preventDefault(); fwdKey(NEXT.includes(e.key) ? 'ArrowRight' : 'ArrowLeft'); return; }   // 11쪽 자동화 시스템 — 작은 덱으로
       if (NEXT.includes(e.key) && FILMS[i] && FILMS[i].nextClose) { e.preventDefault(); closeFilm(!!FILMS[i].softClose); return; }   // nx 단추는 advance 가 같은 일을 한다   // (축약본) 다음 키로 닫는 영상 — 그 장 화면으로 돌아간다
       if (e.key === 'Enter' && bigvid.classList.contains('on')) {   // 14쪽 전체화면 영상 — 일시정지/재생
         e.preventDefault();
@@ -9097,10 +9120,10 @@
 <script src="graph/deck-motion.js?v=20261128"></script>
 <script src="graph/sdg_globe.js?v=20261213b"></script>
 <script src="graph/cover_beat.js?v=20261212a"></script>   <!-- 표지 배경음악의 베이스 타격 · 박자 시간표(scripts/build_cover_beat.py) — 소나무 숲이 음악에 맞춰 움직인다 -->
-<script src="graph/cover_cinema.js?v=20261213p"></script>
+<script src="graph/cover_cinema.js?v=20261213q"></script>
 <script src="graph/cover_frozen_tree.js?v=20261213j"></script>
 <script src="graph/cover_scissor.js?v=20261213k"></script>   <!-- 트리 오른쪽 절반 클릭 — 가위손의 얼음 조각과 얼음 가루 -->
-<script src="graph/cover_santa.js?v=20261213m"></script>
+<script src="graph/cover_santa.js?v=20261213p"></script>
 <script src="graph/motion_cover.js?v=20261213d"></script>   <!-- 1쪽 표지 동적 효과 — 제목 해독 · 목차 칩 · 지구로 날아가는 빛점 -->
 <script src="graph/cover_motto.js?v=20261213c"></script>
 <script>/* 1쪽 홍보 그림(2026-12-07 사용자 지시) — 제목 '환경영향평가'를 누르면 웨비나 홍보 그림을 화면 가득 띄운다.

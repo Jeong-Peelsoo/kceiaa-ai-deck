@@ -49,8 +49,9 @@ window.attachCoverCinema = function (trees, castle) {
     if (old) { old.video.pause(); old.el.remove(); }
     const clip = clips[side];
     const el = document.createElement('div');
+    el.className = 'cover-cinema';
     el.style.cssText = `position:absolute;z-index:12;translate:-50% -50%;border-radius:50%;color:#fff7da;text-align:center;
-      opacity:0;pointer-events:none;box-shadow:0 9px 32px #02142b88,0 0 20px #bbebff;
+      overflow:hidden;opacity:0;pointer-events:none;box-shadow:0 9px 32px #02142b88,0 0 20px #bbebff;
       background:radial-gradient(circle,#0d263f 39%,#193c55 54%,#071726 62%,transparent 62.5%),
       repeating-radial-gradient(circle,transparent 0 63%,#ffecae 63.5%,#75431a 64%,transparent 65%),
       repeating-conic-gradient(#83531d 0deg,#ffedac 3deg,#ae7434 6deg,#fff6cf 9deg,#633f20 12deg)`;
