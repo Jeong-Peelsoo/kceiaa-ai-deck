@@ -85,7 +85,7 @@
 <script src="graph/avatar/fullbody-avatar.js?v=20261019c"></script>
 <script src="graph/audio/concept/concept_narr.js?v=20261211"></script>
 <script src="graph/thx_layers.js?v=20261116"></script>
-<script src="graph/thx_bg.js?v=20261201"></script>   <!-- 맺음 배경 — 자동화 · 자산화 동적 시각화(2026-12-01) -->
+<script src="graph/thx_bg.js?v=20261212a"></script>   <!-- 맺음 배경 — 자동화 · 자산화 동적 시각화(2026-12-01) -->
 <script src="graph/arch_compare.js?v=20261116"></script>   <!-- 40장(#uncslide) 우측 그림 아래 판(실제 수도권 NO₂ 1km) -->
 <script src="graph/kr_grid_stations.js?v=20261116"></script>   <!-- #s-gnn 그래프 신경망 장의 격자 · 측정소(graph/gnn_steps.js) -->
 <style>
@@ -1226,6 +1226,8 @@
   .thx-cap .no small{font-size:22px;font-weight:600;color:#9FB0BC;letter-spacing:0;margin-left:2px}
   .thx-cap h3{margin:0;font-size:31px;font-weight:800;line-height:1.25;letter-spacing:-.03em;color:#fff}
   .thx-cap p{margin:14px 0 0;font-size:19px;line-height:1.55;color:#D3DDE6}
+  .thx-cap:is([data-step="1"],[data-step="3"]){word-break:keep-all;text-wrap:pretty}
+  .thx-cap:is([data-step="1"],[data-step="3"]) h3{text-wrap:balance}
   .thx-cap p b{color:#fff}
   .thx-cap .map{margin:14px 0 0;padding-top:10px;border-top:1px solid rgba(230,237,243,.18);font-size:16px;color:#9FB0BC}
   .thx-cap.swap .hd, .thx-cap.swap p{animation:capIn .55s cubic-bezier(.2,.8,.2,1) both}
@@ -2745,6 +2747,11 @@
     background:linear-gradient(100deg,rgba(255,255,255,0),rgba(240,255,236,.42) 50%,rgba(255,255,255,0))}
   .cover1 .cv-sign-ul{position:absolute;left:0;right:0;bottom:-5px;height:3px;border-radius:2px;background:linear-gradient(90deg,#1E9632,#90c31f);opacity:0;pointer-events:none}
   .cover1 .cv-grove{position:absolute;left:0;top:0;width:1600px;height:900px;pointer-events:none;z-index:1;overflow:visible}
+  /* 렉 방지(2026-12-13 사용자 지시 '얼음성 나온 다음부터 렉') — 크리스마스 장면에서 나무가 다 자라면(svg.xm-grown, graph/motion_cover.js) 그루마다 합성 층으로 둔다.
+     바람에 흔들릴 때(transform) 숲 전체를 다시 그리지 않고, 전구 반짝임(묶음의 opacity, graph/cover_santa.js)도 다시 그리지 않는다.
+     자라는 동안에는 주지 않는다 — will-change:transform 은 래스터 배율을 처음 값에 묶어, 커진 뒤에 흐려진다 */
+  .cover1 svg.cv-grove.xm-grown g.tr{will-change:transform}
+  .cover1 svg.cv-grove.xm-grown .xm-lightset{will-change:opacity}
   .cover1 .cv-wheel,.cover1 .cv-sprout{position:absolute;left:0;top:0;overflow:visible;will-change:transform}
   /* 목차 번호 칩 — 1 → 6 차례로 빛이 지나가며 반짝이기를 되풀이(5.4초 주기, 칩마다 .2초 늦게). 등장 연출이 끝난 뒤(4.2초)부터 */
   .cover1 .toc li .n{position:relative;overflow:hidden}
@@ -2771,6 +2778,11 @@
   /* 1쪽 LNOB 슬로건(2026-11-30 사용자 지시) — 지구본 정중앙을 누르면 지구본 위에 나타난다. 움직임은 graph/motion_lnob.js.
      상자 = 캔버스와 같은 자리 · 크기(--s = 캔버스 한 변). 지구 원반 반지름 = .4 × --s */
   .cover1.lnob-hot{cursor:pointer}
+  /* 지구본 정중앙을 눌러 LNOB 슬로건이 떠 있는 동안(.lnob-mark, graph/motion_lnob.js) SDGs 엠블럼을 밝게 강조한다(2026-12-13 사용자 지시).
+     크리스마스 장면의 밤하늘 막(z-index 5) 위로 올려 어두워지지 않게 하고, 흰 바탕 판 · 빛무리 · 느린 맥동을 준다 */
+  .cover1 .sdgmark{transition:filter .6s ease,transform .6s cubic-bezier(.2,1.4,.4,1),background-color .6s ease,box-shadow .6s ease;transform-origin:100% 100%;border-radius:10px}
+  .cover1.lnob-mark .sdgmark{z-index:9;background:#fff;box-shadow:0 0 0 8px #fff,0 0 26px 14px #ffffffcc,0 0 70px 26px #9fe3ff99;filter:brightness(1.08) saturate(1.25);transform:scale(1.16);animation:lnobMark 2.4s ease-in-out .6s infinite}
+  @keyframes lnobMark{50%{box-shadow:0 0 0 8px #fff,0 0 38px 20px #fffffff0,0 0 96px 40px #9fe3ffcc}}
   .cover1 .sdgmark{cursor:pointer}   /* SDG 로고 — 누르면 LNOB 영상(graph/05-lnob_film.html, 덱 스크립트 FILMS[0]) */
   .cover1 .lnob{position:absolute;z-index:5;pointer-events:none;visibility:hidden}
   .cover1 .lnob.on{visibility:visible}
@@ -3454,7 +3466,7 @@
           <div class="ag"><i>AI 에이전트(오케스트레이터 체계)</i><b>목표만 주면 분업 · 취합</b></div>
         </div>
         <div class="ago-wk">
-          <div class="h">서브에이전트 작업 화면<span>미호강 상류 — 56쪽 디지털 트윈 지역</span></div>
+          <div class="h">서브에이전트 작업 화면<span>미호강 상류 — 84쪽 디지털 트윈 지역</span></div>
           <div class="ago-map"><canvas width="784" height="490" aria-label="미호강 상류 지도 — 지형 · 등고선 · 하천 · 도로 · 대기측정소 · 가상 사업지구"></canvas>
             <div class="ago-chips"><b data-k="0">측정망 DB</b><b data-k="1">GIS</b><b data-k="2">지침</b><b data-k="3">시각화</b><b data-k="4">문서</b></div></div>
           <div class="ago-tiles">
@@ -3624,7 +3636,7 @@
       requestAnimationFrame(f);
     });
   }
-  /* 서브에이전트 작업 화면(오른쪽 아래, 2026-11-30 사용자 지시) — 미호강 상류(56쪽 디지털 트윈 지역) 지도 · 그래프 · 규정 검색 · 문서.
+  /* 서브에이전트 작업 화면(오른쪽 아래, 2026-11-30 사용자 지시) — 미호강 상류(84쪽 디지털 트윈 지역) 지도 · 그래프 · 규정 검색 · 문서.
      에이전트가 '작업 중'이면 그 몫이 움직인다 — 측정망 DB: 측정소가 번쩍 · GIS: 지형 · 등고선 · 하천 · 도로가 훑어 그려지며 번쩍 · 시각화: NO₂ 그래프가 그려짐 ·
      지침: 규정 검색 · 문서: 초안 입력. '완료'면 다 된 모습으로 선다. 지도 자료 graph/agent_map.js(scripts/build_agent_map.py) — 사업지구는 가상, 측정값은 AirKorea 2023-03-11 ~ 13 */
   const WV = (() => {
@@ -4603,7 +4615,7 @@
   <div class="head"><span class="rh"><span class="n c2">2</span>AI 개념과 연구 동향</span>
     <span class="r">현주소 · CPU 와 GPU 연산 구조</span></div>
   <div class="body">
-    <h2 class="htop">1억 원급 CPU · GPU 워크스테이션 <em>연산 구조 비교</em><span class="sub">코어의 수와 역할 — 40쪽 계산시간 차이(2,000일 대 18분)의 하드웨어 배경</span></h2>
+    <h2 class="htop">1억 원급 CPU · GPU 워크스테이션 <em>연산 구조 비교</em><span class="sub">코어의 수와 역할 — 48쪽 계산시간 차이(2,000일 대 18분)의 하드웨어 배경</span></h2>
     <div class="hw-two">
       <div class="hw-p">
         <div class="hw-tag"><b>CPU 워크스테이션</b><span>AMD EPYC 9535 × 2</span><small>구축비 약 1억 원(가정)</small></div>
@@ -4629,9 +4641,9 @@
         <p class="hw-job"><b>AI 에뮬레이터 — 주로 학습 파라미터의 행렬 연산</b>입력 × 학습 파라미터(가중치)의 곱셈 · 덧셈 반복 — 서로 독립인 대량 연산을 수만 개 코어가 동시에</p>
       </div>
     </div>
-    <div class="hw-foot"><b>GPU 가 빠른 이유 — <em>코어 1개의 성능이 아니라 행렬 연산 구조와 동시 처리 규모</em></b><span>40쪽 차이 = 하드웨어 + 계산 방식(방정식 적분 → 학습된 함수 계산)<br>CPU 코어와 CUDA 코어는 같은 단위가 아님 — 개수는 구조 이해용</span></div>
+    <div class="hw-foot"><b>GPU 가 빠른 이유 — <em>코어 1개의 성능이 아니라 행렬 연산 구조와 동시 처리 규모</em></b><span>48쪽 차이 = 하드웨어 + 계산 방식(방정식 적분 → 학습된 함수 계산)<br>CPU 코어와 CUDA 코어는 같은 단위가 아님 — 개수는 구조 이해용</span></div>
   </div>
-  <div class="foot"><span>사양 — AMD EPYC 9535 · NVIDIA RTX PRO 6000 Blackwell 공개 사양 · 구축비는 40쪽과 같은 시나리오 가정(견적 아님)</span><span class="r"></span></div>
+  <div class="foot"><span>사양 — AMD EPYC 9535 · NVIDIA RTX PRO 6000 Blackwell 공개 사양 · 구축비는 48쪽과 같은 시나리오 가정(견적 아님)</span><span class="r"></span></div>
 </section>
 <script>
   /* 41쪽 코어 그림 — 실제 개수만큼 점을 찍는다. 무대 배율(--K)이 커져도 흐려지지 않게 3배 해상도로 한 번만 그린다 */
@@ -4779,7 +4791,7 @@
       <li><b>구분</b><span>동료심사 문헌 · 프리프린트 · 기관 문서 · 보도를 화면에 구분 표기</span></li>
       <li><b>한계</b><span>'찾지 못함'은 이번 조사 범위의 결과 — 분야 사이 논문 수는 검색식이 달라 비교하지 않음</span></li>
       <li class="key"><b>원문</b><span>원문 확보 — 리뷰 115편 중 <em>71편</em> · 개별 논문 149편 중 <em>127편</em>(2026-11-26 집계) · 나머지는 <strong>초록 · 선행 조사 근거</strong></span></li>   <!-- 2026-11-28 사용자 지시 — 현재 편수로 확정하고 한계 명시(문서/매체별-AI연구/집계.md 표) -->
-      <li class="sup"><b>보완</b><span>사후환경영향조사 사례 5건(신규 문헌 4편, 2026-11-28) — 별도 선정 · 위 집계 밖, 24쪽 사후환경영향조사</span></li>   <!-- 2026-11-30 사용자 지시 — 집계 · 28쪽 영상(10개 분야 판)은 그대로 두고 보완 조사만 따로 표시(문서/매체별-AI연구/사후환경영향조사.md) -->
+      <li class="sup"><b>보완</b><span>사후환경영향조사 사례 5건(신규 문헌 4편, 2026-11-28) — 별도 선정 · 위 집계 밖, 60쪽 사후환경영향조사</span></li>   <!-- 2026-11-30 사용자 지시 — 집계 · 28쪽 영상(10개 분야 판)은 그대로 두고 보완 조사만 따로 표시(문서/매체별-AI연구/사후환경영향조사.md) -->
     </ol>
     <figure class="fr-bars" aria-label="조사 분야별 논문 편수">
       <figcaption>분야별 조사 편수 <span><b></b>리뷰 <u></u>개별 논문</span></figcaption>
@@ -8910,14 +8922,14 @@
     // 1–3단계 자막 카드(2026-10-18 사용자 지시) — 오른쪽 칸을 걷은 자리에 세 마디를 하나씩 띄운다. 풀이는 내레이션 thx1–3 을 줄인 것이고,
     //   지도 설명은 그 단계의 지구본 cue · 덧판(GLOBE · thx_layers.js)이다. 3 은 확장 제안이라 그렇게 적는다(36장).
     const CAP = [null,   // 2026-12-01 — 자동화 · 과학화 · 자산화
-      { h: '자동화 — 에이전트 중심 업무 수행', p: '목표 한 줄 → 오케스트레이터가 <b>여러 서브에이전트에 분업</b> — 자료 조회 · 계산 · 도면 · 보고서 동시 진행 → 평가 기술자의 검토 · 판단', m: '배경 — 오케스트레이터 · 서브에이전트 분업(개념 시각화, 1장 · 10쪽)' },
+      { h: '자동화 — 에이전트<br>중심 업무 수행', p: '목표 한 줄 → 오케스트레이터가 <b>여러 서브에이전트에 분업</b> — 자료 조회 · 계산 · 도면 · 보고서 동시 진행 → 평가 기술자의 검토 · 판단', m: '배경 — 오케스트레이터 · 서브에이전트 분업(개념 시각화, 1장 · 10쪽)' },
       { h: '과학화 — 고해상도 · 전수 예측 기반 평가', p: '<b>물리모델 대체 AI 모델</b> — 측정망 미설치 공간까지 고해상도 농도장 고속 생성, 매체별 다수 대안 · 불확실성 정보 기반 과학적 평가 고도화', m: '배경 — 지구 → 동아시아 → 한반도 → 수도권 → 서울 1 km · NO₂ 3배속(2023-03-11 ~ 13)' },
-      { h: '자산화 — 평가 · 협의 · 결정 기록의 지식 자산', p: '한글 평가서 · 협의 의견 · 결정 기록의 축적 → <b>다음 평가의 근거</b> — 현장 자료 · 검증 · 검토 지식이 산업의 자산으로', m: '배경 — 문서 축적 · 지식 자산화(개념 시각화, 76쪽 평가 기술자의 참여)' }];
+      { h: '자산화 — 평가 · 협의 ·<br>결정 기록의 지식 자산', p: '한글 평가서 · 협의 의견 · 결정 기록의 축적 → <b>다음 평가의 근거</b> — 현장 자료 · 검증 · 검토 지식이 산업의 자산으로', m: '배경 — 문서 축적 · 지식 자산화(개념 시각화, 76쪽 평가 기술자의 참여)' }];
     const cap = document.createElement('div'); cap.className = 'thx-cap'; cap.setAttribute('aria-live', 'polite'); sec.appendChild(cap);
     let capK = 0;
     const mark = k => { lis.forEach((li, j) => li.classList.toggle('on', j + 1 === k));
       const f = k >= 1 && k <= 3; sec.classList.toggle('focus', f);
-      if (f && k !== capK) { const c = CAP[k];
+      if (f && k !== capK) { const c = CAP[k]; cap.dataset.step = k;
         cap.innerHTML = `<div class="bar">${[1, 2, 3].map(j => `<i class="${j < k ? 'done' : j === k ? 'now' : ''}"></i>`).join('')}</div>`
           + `<div class="hd"><span class="no">${k}<small>/3</small></span><h3>${c.h}</h3></div><p>${c.p}</p><p class="map">${c.m}</p>`;
         cap.classList.remove('swap'); void cap.offsetWidth; cap.classList.add('swap'); }
@@ -9083,11 +9095,14 @@
 <script src="graph/vendor/gsap/SplitText.min.js"></script>
 <script src="graph/vendor/gsap/CustomEase.min.js"></script>
 <script src="graph/deck-motion.js?v=20261128"></script>
-<script src="graph/sdg_globe.js?v=20261129c"></script>
+<script src="graph/sdg_globe.js?v=20261213b"></script>
 <script src="graph/cover_beat.js?v=20261212a"></script>   <!-- 표지 배경음악의 베이스 타격 · 박자 시간표(scripts/build_cover_beat.py) — 소나무 숲이 음악에 맞춰 움직인다 -->
-<script src="graph/cover_santa.js?v=20261212d"></script>   <!-- 1쪽 표지 크리스마스 피날레(함박눈 · 산타 팝핀/헤드스핀 · 루돌프 2마리 눈썰매 칼군무 · 하늘 비상 · 캐럴 트리 피날레) -->
-<script src="graph/motion_cover.js?v=20261212a"></script>   <!-- 1쪽 표지 동적 효과 — 제목 해독 · 목차 칩 · 지구로 날아가는 빛점 -->
-<script src="graph/cover_motto.js?v=20261130"></script>
+<script src="graph/cover_cinema.js?v=20261213p"></script>
+<script src="graph/cover_frozen_tree.js?v=20261213j"></script>
+<script src="graph/cover_scissor.js?v=20261213k"></script>   <!-- 트리 오른쪽 절반 클릭 — 가위손의 얼음 조각과 얼음 가루 -->
+<script src="graph/cover_santa.js?v=20261213m"></script>
+<script src="graph/motion_cover.js?v=20261213d"></script>   <!-- 1쪽 표지 동적 효과 — 제목 해독 · 목차 칩 · 지구로 날아가는 빛점 -->
+<script src="graph/cover_motto.js?v=20261213c"></script>
 <script>/* 1쪽 홍보 그림(2026-12-07 사용자 지시) — 제목 '환경영향평가'를 누르면 웨비나 홍보 그림을 화면 가득 띄운다.
    닫기 — 그림 · 바탕 클릭, Esc · 다음 · 이전 키(장은 넘기지 않음, 표지 음악 Esc 처리보다 먼저 받는다), 장 전환 */
 (function(){
@@ -9105,7 +9120,7 @@
   window.__promo = { show, hide, isOpen: () => open };   // 점검용
 })();
 </script>   <!-- 1쪽 소나무 숲을 누르면 송무백열 카드 · 한 번 더 누르면 사라짐(2026-11-30) -->
-<script src="graph/motion_lnob.js?v=20261130"></script>   <!-- 1쪽 지구본 정중앙 누름 — LNOB(Leave No One Behind) 슬로건 -->
+<script src="graph/motion_lnob.js?v=20261213a"></script>   <!-- 1쪽 지구본 정중앙 누름 — LNOB(Leave No One Behind) 슬로건 -->
 <script src="graph/motion_aim.js?v=20261128"></script>   <!-- 3쪽 메시지 읽는 순서 강조(2026-11-28) -->
 <script src="graph/motion_aimflow.js?v=20261128"></script>   <!-- 4쪽 과학화 빛 연출(2026-11-28) -->
 <script>

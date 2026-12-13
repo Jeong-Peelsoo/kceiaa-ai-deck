@@ -46,6 +46,7 @@
   }
   function show() {
     shown = true; place(); el.classList.add('on');
+    sec.classList.add('lnob-mark');   // 오른쪽 아래 SDGs 엠블럼도 함께 밝힌다(2026-12-13 사용자 지시) — 꼴은 덱 <style> 의 '.cover1.lnob-mark .sdgmark'
     window.sdgGlobe && window.sdgGlobe.pulse && window.sdgGlobe.pulse(1.4);
     if (!G || RM) { G && G.set($$('.lnob-veil, .lnob-big span, .lnob-rule, .lnob-en > span, .lnob-ko'), { clearProps: 'all' }); el.classList.add('done'); return; }
     tl && tl.kill(); burst();
@@ -62,6 +63,7 @@
   }
   function hide(now) {
     if (!shown) return; shown = false; tl && tl.kill(); tl = null;
+    sec.classList.remove('lnob-mark');
     const end = () => { if (shown) return; el.classList.remove('on', 'done'); $('.lnob-fx').textContent = ''; G && G.set($$('.lnob-veil, .lnob-big span, .lnob-rule, .lnob-en > span, .lnob-en b, .lnob-ko'), { clearProps: 'all' }); el.style.opacity = ''; };
     if (now || !G || RM) { end(); return; }
     G.to(el, { opacity: 0, duration: .45, ease: 'power2.in', onComplete: end });

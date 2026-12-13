@@ -48,12 +48,12 @@
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }   // 바깥에서 반시계 — 앞면
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-    const U = { uTex: { value: tex }, uRot: { value: new T.Matrix4() }, uTime: { value: 0 }, uGlow: { value: 0 }, uDim: { value: 1 },
+    const U = { uTex: { value: tex }, uSnow: { value: 0 }, uRot: { value: new T.Matrix4() }, uTime: { value: 0 }, uGlow: { value: 0 }, uDim: { value: 1 },
       uSdg: { value: sdg }, uRingRot: { value: 0 }, uRing: { value: 1 }, uHalo: { value: 1 }, uSweep: { value: 1 }, uNeon: { value: 0 } };
     const globe = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: U,
       vertexShader: `uniform mat4 uRot; varying vec2 vUv; varying vec3 vN;
         void main(){ vec3 p = (uRot * vec4(position, 1.)).xyz; vN = p; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-      fragmentShader: `uniform sampler2D uTex; uniform float uTime, uGlow, uDim; uniform vec3 uSdg[17]; varying vec2 vUv; varying vec3 vN;
+      fragmentShader: `uniform sampler2D uTex; uniform float uTime, uGlow, uDim, uSnow; uniform vec3 uSdg[17]; varying vec2 vUv; varying vec3 vN;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float sea(vec3 c){ return smoothstep(.02, .12, c.b - max(c.r, c.g)); }
         void main(){
@@ -65,6 +65,16 @@
           c = mix(land, c * vec3(.9, 1., 1.05), ocean);
           // SDG 빛점 — 6° 칸, 이웃 9칸을 보아 칸 경계에서 잘리지 않게
           vec2 ll = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.);
+          // 경위도에 고정한 적설선. 지형의 명암과 해안선을 살리고 북쪽부터 덮는다.
+          if (uSnow > 0. && ll.y > 0.) {
+            float relief = smoothstep(.14, .63, lum);
+            float edge = 8. + 55. * (1. - uSnow) + 4. * sin(radians(ll.x * 6.));
+            float cover = smoothstep(edge, edge + 23., ll.y + 10. * (relief - .5));
+            float landMask = 1. - smoothstep(.02, .10, c.b - max(c.r, c.g));
+            vec3 frost = mix(vec3(.53,.69,.84), vec3(.99,1.,1.), relief);
+            float depth = cover * landMask * smoothstep(0., .45, uSnow);
+            c = mix(c, frost, .97 * depth);
+          }
           vec2 id0 = floor((ll + vec2(180., 90.)) / 6.);
           vec3 dotC = vec3(0.); float dotA = 0., haloA = 0.; vec3 haloC = vec3(0.);
           for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
@@ -145,6 +155,8 @@
   function frame(now){
     raf = 0;
     if (!gl || !sec.classList.contains('on')) return;
+    // 렉 방지(2026-12-13): 표지 원형 거울 영상(graph/cover_cinema.js)이 지구본을 가리는 동안에는 그리지 않는다 — 보이지 않는 WebGL 렌더가 영상과 GPU 를 다퉜다
+    if (cv.style.visibility === 'hidden') { lastNow = 0; if (!RM) raf = requestAnimationFrame(frame); return; }
     const t = RM ? 0 : (now - t0) / 1000, U = gl.U;
     // 도입 — p 0 → 1. 회전은 지수 감속(expo.out)으로 한반도에 내려앉고, 크기는 살짝 넘쳤다 돌아온다(back.out), 띠는 그 뒤를 따라 그린다
     const p = RM || !intro ? 1 : Math.min(1, (now - intro) / 1000 / INTRO);
@@ -163,13 +175,15 @@
     U.uRingRot.value = -ringA; U.uNeon.value = neon;
     const b = boost * Math.exp(-(now - boostT) / 380), land = p < 1 ? Math.exp(-Math.pow((p - .62) / .12, 2)) : 0;   // 빛점이 닿을 때 · 한반도에 멈출 때 번쩍임
     U.uGlow.value = .32 + .06 * Math.sin(now / 900) + .9 * b + .7 * land; U.uDim.value = 1; U.uHalo.value = .6 + .5 * b + .5 * land; U.uRing.value = 1; U.uSweep.value = eR;
+    U.uSnow.value += (snowTarget - U.uSnow.value) * (1 - Math.exp(-3.5 * dt));
+    if (Math.abs(U.uSnow.value - snowTarget) < .001) U.uSnow.value = snowTarget;
     gl.renderer.render(gl.scene, gl.cam);
-    cv.classList.add('ready');
+    if (!cv.classList.contains('ready')) cv.classList.add('ready');   // 매 프레임 class 속성을 다시 쓰지 않는다
     if (!RM) raf = requestAnimationFrame(frame);
   }
   function wake(){
     const on = sec.classList.contains('on');
-    if (on && !wasOn) { intro = 0; burstAt = 0; lastNow = 0; }   // 장에 새로 들어설 때마다 도입을 다시 — 시작 시각은 그릴 준비가 된 때로 잡는다(첫 장은 텍스처를 받는 동안 기다린다)
+    if (on && !wasOn) { snowTarget = 0; if (gl) gl.U.uSnow.value = 0; intro = 0; burstAt = 0; lastNow = 0; }   // 장에 새로 들어설 때마다 도입을 다시 — 시작 시각은 그릴 준비가 된 때로 잡는다(첫 장은 텍스처를 받는 동안 기다린다)
     wasOn = on;
     if (!on) return;
     load().then(() => { if (!gl || raf) return; if (!t0) t0 = performance.now(); if (!intro) intro = performance.now(); if (size()) raf = requestAnimationFrame(frame); });
@@ -177,7 +191,10 @@
   // replay — 표지 '이전'(2026-11-29 사용자 지시): 도입 연출뿐 아니라 회전 위치(경과 시간 t0) · 둘레 띠 각까지 처음 상태로 되돌린다
   // drive — 표지 독무(2026-11-29 사용자 지시, graph/motion_cover.js): 띠의 각을 밖에서 정하고(다람쥐가 쳇바퀴처럼 돌린다) 네온 세기를 준다. drive(null) 이면 그 각에서 평소 회전으로 돌아간다
   let ext = null, neon = 0;
-  window.sdgGlobe = { drive(a, n){ if (a == null) { if (ext != null) burstAt = 0; ext = null; neon = 0; } else { ext = a; neon = n || 0; } }, ring: () => ringA, replay(){ const now = performance.now(); t0 = now; intro = now; burstAt = 0; ringA = 0; lastNow = 0; boost = 0; }, pulse(k = 1){ boost = Math.min(1.4, boost * Math.exp(-(performance.now() - boostT) / 380) + k); boostT = performance.now(); } };
+  let snowTarget = 0;
+  window.sdgGlobe = {
+    snow(amount) { snowTarget = Math.min(1, Math.max(0, amount)); },
+    drive(a, n){ if (a == null) { if (ext != null) burstAt = 0; ext = null; neon = 0; } else { ext = a; neon = n || 0; } }, ring: () => ringA, replay(){ snowTarget = 0; if (gl) gl.U.uSnow.value = 0; const now = performance.now(); t0 = now; intro = now; burstAt = 0; ringA = 0; lastNow = 0; boost = 0; }, pulse(k = 1){ boost = Math.min(1.4, boost * Math.exp(-(performance.now() - boostT) / 380) + k); boostT = performance.now(); } };
   new MutationObserver(wake).observe(sec, { attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', () => { if (gl && size() && !raf) raf = requestAnimationFrame(frame); });
   wake();

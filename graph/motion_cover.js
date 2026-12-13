@@ -387,6 +387,8 @@ function groveDance(trees) {
     }
   };
   let mix = 0, bi = 0, ki = 0, last = -1, kT = -9, kS = 0, front = false, mode = 'calm', dim = false, soloPose = null;
+  // 렉 방지(2026-12-13): 크리스마스 장면에서 다 자란 나무는 그루마다 합성 층이다(CSS svg.xm-grown g.tr) — 같은 opacity 를 매 프레임 다시 쓰면 그 층을 다시 그릴 수 있어 값이 바뀔 때만 쓴다
+  const setOp = (p, v) => { if (p.sway.getAttribute('opacity') !== v) p.sway.setAttribute('opacity', v); };
   const tick = () => {
     const now = performance.now() / 1000, bg = window.__coverBgm, ca = window.__coverAudio;
     const carolOn = !!(ca && ca.isCarol && ca.isCarol());
@@ -437,6 +439,12 @@ function groveDance(trees) {
     const xmGrow = typeof xmRes === 'object' ? (xmRes.treeGrow || 0) : 0;
     const xmLift = typeof xmRes === 'object' ? !!xmRes.liftTrees : false;
     if (xmas) svg.style.zIndex = xmLift ? '6' : '';
+    // 나무가 다 자라면(크기가 더 바뀌지 않으면) 그루마다 합성 층으로 둔다 — 덱 CSS 의 svg.xm-grown
+    if (xmas && svg.classList.contains('xm-grown') !== (xmGrow >= .999)) svg.classList.toggle('xm-grown', xmGrow >= .999);
+    if (window.attachCoverCinema && svg.classList.contains('christmas') !== xmLift) {
+      svg.classList.toggle('christmas', xmLift);
+      if (xmLift) svg.dispatchEvent(new Event('cover:christmas', { bubbles: true }));
+    }
     trees.forEach((p, n) => {
       const back = p.back ? .7 : 1, sgn = n % 2 ? 1 : -1;   // 뒷줄(먼 나무)은 작게
       const wind = sgn * (1.2 + (n % 3) * .4) * Math.sin(now * Math.PI / (2.4 + (n % 4) * .5) + n);
@@ -462,12 +470,12 @@ function groveDance(trees) {
         } else {
           soloPose = null; soloRig.hide();
         }
-        p.sway.setAttribute('opacity', (.5 + .5 * sp).toFixed(2)); lamp.setAttribute('opacity', (.62 * sp).toFixed(2));
+        setOp(p, (.5 + .5 * sp).toFixed(2)); lamp.setAttribute('opacity', (.62 * sp).toFixed(2));
       } else if (xmas && (xmDim > 0 || xmGrow > 0 || dim)) {
         const baseOp = p.back ? (.5 + .30 * xmGrow) : 1;
         const dimAmt = xmDim * (1 - xmGrow);
-        p.sway.setAttribute('opacity', (baseOp * (1 - .38 * dimAmt)).toFixed(2));
-      } else if (sp > 0 || dim) p.sway.setAttribute('opacity', ((p.back ? .5 : 1) * (1 - .48 * sp)).toFixed(2));   // 독무 동안 백댄서는 더 은은해져 독무 소나무의 팔다리 동작이 선명히 읽힌다
+        setOp(p, (baseOp * (1 - .38 * dimAmt)).toFixed(2));
+      } else if (sp > 0 || dim) setOp(p, ((p.back ? .5 : 1) * (1 - .48 * sp)).toFixed(2));   // 독무 동안 백댄서는 더 은은해져 독무 소나무의 팔다리 동작이 선명히 읽힌다
       const sy = 1 - mix * treeEnv * .05 * back * hit, sx = 1 + mix * treeEnv * .028 * back * hit, dx = mix * treeShake * 1.3 * back * hit;
       p.sway.setAttribute('transform', `translate(${(p.x + dx).toFixed(2)} ${(p.y + my - hop).toFixed(2)}) rotate(${rot.toFixed(3)}) scale(${(S * sx * flip).toFixed(4)} ${(S * sy).toFixed(4)}) translate(${(-p.x).toFixed(2)} ${(-p.y).toFixed(2)})`);
     });

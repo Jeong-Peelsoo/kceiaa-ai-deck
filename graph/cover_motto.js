@@ -84,11 +84,13 @@
       .to(card, { opacity: 0, scale: .6, rotation: 2, duration: .4, ease: 'back.in(1.6)' }, .1)
       .set(card, { visibility: 'hidden' });
   }
+  sec.addEventListener('cover:christmas', () => hide(true));
   sec.addEventListener('click', e => {
     const tree = e.target.closest && e.target.closest('.cv-grove .tr');
     const onCard = e.target.closest && e.target.closest('.cv-motto');
     if (!tree && !onCard) return;
     e.stopPropagation();
+    if (tree?.closest('.cv-grove.christmas')) return;
     if (open) { hide(); return; }
     if (!tree) return;
     const s = sec.getBoundingClientRect(), k = K(), x = (e.clientX - s.left) / k, y = (e.clientY - s.top) / k;

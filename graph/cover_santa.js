@@ -31,6 +31,12 @@
     return [ox + a * ux - h * uy, oy + a * uy + h * ux, ox + dx, oy + dy];
   }
 
+  // 렉 방지(2026-12-13): 같은 값을 매 프레임 다시 쓰면 그 층을 다시 그리게 될 수 있어 값이 바뀔 때만 쓴다
+  function put(e, k, v) { if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
+  // 렉 방지(2026-12-13): 미리 그린 스프라이트(캔버스)를 ImageBitmap 으로 바꿔 둔다 — 캔버스를 원본으로 drawImage 하면 찍을 때마다 원본의 스냅숏을 떠 GPU 로 다시 올린다
+  //   (눈송이 840개 = 프레임마다 840번). ImageBitmap 은 한 번만 올라간다. 바뀌기 전(비동기)에는 캔버스를 그대로 쓴다.
+  function bake(canvas, set) { if (window.createImageBitmap) window.createImageBitmap(canvas).then(set, () => {}); return canvas; }
+
   function svgEl(NS, tag, at, parent) {
     const e = document.createElementNS(NS, tag);
     for (const a in at) e.setAttribute(a, at[a]);
@@ -669,7 +675,26 @@
   /* ── 겨울왕국 얼음의 성 리그 (왼쪽 화면을 채우는 거대한 수정 궁전 · 아래에서 위로 천천히 결정화) ── */
   function createIceCastleRig(parent, NS, onAuroraSfx) {
     const el = (t, a, p) => svgEl(NS, t, a, p);
-    const root = el('g', { class: 'xm-ice-castle', opacity: '0' }, parent);
+    const root = el('g', { id: 'coverIceCastle', class: 'xm-ice-castle', opacity: '0' }, parent);
+
+    // 렉 방지(2026-12-13 사용자 지시 '얼음성 나온 다음부터 렉') — 성 몸체(뒤 후광 · 날개 · 본관 · 기단)는 따로 떼어 낸 SVG 층에 한 번만 그려 두고 합성 단계에서 재사용한다.
+    //   종전에는 한 SVG 안에서 창 숨쉬기 · 반짝임 · 후광 맥동이 매 프레임 성 전체(도형 1천여 개)를 다시 그리게 했다.
+    //   결정화(아래에서 위로 드러남)는 SVG clipPath 대신 층의 CSS clip-path: inset() 으로 자르고, 후광 맥동 · 전체 페이드는 층의 opacity 로 한다(둘 다 다시 그리지 않는다).
+    //   늘 움직이는 것도 합성 단계에서만 바뀌게 한다 — 창 숨쉬기는 창 층의 opacity, 꼭대기 별 회전은 별 층(작은 SVG)의 CSS transform, 반짝임은 여섯 묶음의 opacity.
+    //   합성 층이 아닌 요소의 속성(opacity · transform)이 바뀌면 그 프레임마다 브라우저가 층 구성을 통째로 다시 계산한다(층이 많을수록 느리다).
+    //   원래 SVG(root)에는 서리광선 · 반짝임 묶음 · 엘사 · 클릭 영역이 남는다. 그라데이션 정의는 root 의 defs 를 문서 안에서 함께 쓴다.
+    const LW = 720;
+    const mkLayer = () => {
+      const s = document.createElementNS(NS, 'svg');
+      s.setAttribute('viewBox', `0 0 ${LW} 900`);
+      s.setAttribute('class', 'cv-grove cv-xmas');
+      s.setAttribute('aria-hidden', 'true');
+      s.style.cssText = `z-index:5;overflow:hidden;width:${LW}px;display:none;will-change:opacity`;
+      parent.parentNode.insertBefore(s, parent);
+      return s;
+    };
+    const haloSvg = mkLayer(), wingsSvg = mkLayer(), centerSvg = mkLayer(), baseSvg = mkLayer();
+    const bodyLayers = [haloSvg, wingsSvg, centerSvg, baseSvg];
 
     // 전용 그라데이션 · 클립패스 · 글로우 정의
     const defs = el('defs', {}, root);
@@ -714,18 +739,11 @@
       <radialGradient id="icFrostMist" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stop-color="#e8faff" stop-opacity=".85"/><stop offset="55%" stop-color="#9ee6ff" stop-opacity=".38"/><stop offset="100%" stop-color="#78d4ff" stop-opacity="0"/>
       </radialGradient>
-      <clipPath id="icClipBase"><rect class="ic-clip-base" x="0" y="880" width="840" height="0"/></clipPath>
-      <clipPath id="icClipWings"><rect class="ic-clip-wings" x="0" y="880" width="840" height="0"/></clipPath>
-      <clipPath id="icClipCenter"><rect class="ic-clip-center" x="0" y="880" width="840" height="0"/></clipPath>
     </defs>`;
     while (tmp.firstChild.firstChild) defs.appendChild(tmp.firstChild.firstChild);
 
-    const clipBaseR = defs.querySelector('.ic-clip-base');
-    const clipWingsR = defs.querySelector('.ic-clip-wings');
-    const clipCenterR = defs.querySelector('.ic-clip-center');
-
     // 1. 오로라 & 신비로운 얼음 후광 (성 뒤쪽)
-    const auroraG = el('g', { opacity: '0' }, root);
+    const auroraG = el('g', {}, haloSvg);
     el('ellipse', { cx: '345', cy: '490', rx: '355', ry: '380', fill: 'url(#icBackHalo)' }, auroraG);
 
     // 헬퍼: 입체 다면체 얼음 첨탑 (왼쪽 밝은 면 + 오른쪽 어두운 면 + 빛나는 모서리)
@@ -795,7 +813,7 @@
     };
 
     // ── 2. 성 바깥 날개 · 수정 갈비뼈 아치 · 좌우 쌍둥이 첨탑 (clipWings) ──
-    const wingsG = el('g', { 'clip-path': 'url(#icClipWings)' }, root);
+    const wingsG = el('g', {}, wingsSvg);
     el('path', { d: 'M72 848L44 630L94 455L132 585L154 848Z', fill: 'url(#icFaceDark)', stroke: '#b8f0ff', 'stroke-width': '1.2' }, wingsG);
     el('path', { d: 'M72 848L44 630L94 455L108 848Z', fill: 'url(#icFaceBright)', stroke: '#ecfcff', 'stroke-width': '1.1' }, wingsG);
     el('path', { d: 'M618 848L646 635L596 465L556 590L536 848Z', fill: 'url(#icFaceDark)', stroke: '#b8f0ff', 'stroke-width': '1.2' }, wingsG);
@@ -821,7 +839,7 @@
     el('path', { d: 'M508 650Q450 596 404 622L404 654Q450 632 508 680Z', fill: 'url(#icFaceDark)', stroke: '#b8eeff', 'stroke-width': '1.0' }, wingsG);
 
     // ── 3. 중앙 대성당 본관 & 최고봉 크리스탈 첨탑 (clipCenter, y=845 → y=78!) ──
-    const centerG = el('g', { 'clip-path': 'url(#icClipCenter)' }, root);
+    const centerG = el('g', {}, centerSvg);
     el('polygon', { points: '224,848 242,465 345,355 345,848', fill: 'url(#icFaceBright)', stroke: '#eefcff', 'stroke-width': '1.3' }, centerG);
     el('polygon', { points: '345,848 345,355 448,465 466,848', fill: 'url(#icFaceDark)', stroke: '#a8e6ff', 'stroke-width': '1.2' }, centerG);
     el('path', { d: 'M252 475L278 360L308 430L345 310L382 430L412 360L438 475Z', fill: 'url(#icFaceMid)', stroke: '#ffffff', 'stroke-width': '1.3', 'stroke-linejoin': 'round' }, centerG);
@@ -830,7 +848,7 @@
     el('path', { d: 'M394 370L426 275L376 330Z', fill: 'url(#icFaceDark)', stroke: '#b5ecff', 'stroke-width': '1.0' }, centerG);
 
     // ── 4. 성 기단 · 설산 얼음 절벽 · 굽이치는 크리스탈 계단 · 발코니 (clipBase) ──
-    const baseG = el('g', { 'clip-path': 'url(#icClipBase)' }, root);
+    const baseG = el('g', {}, baseSvg);
     el('path', { d: 'M24 855L76 742L168 708L255 724L345 696L438 724L530 708L624 745L672 855Z', fill: 'url(#icFaceDark)', stroke: '#b6eeff', 'stroke-width': '1.3', 'stroke-linejoin': 'round' }, baseG);
     el('path', { d: 'M24 855L76 742L168 708L240 770L215 855Z', fill: 'url(#icFaceBright)', opacity: '.82' }, baseG);
     el('path', { d: 'M255 724L345 696L345 855L235 855Z', fill: 'url(#icFaceMid)', opacity: '.85' }, baseG);
@@ -870,7 +888,11 @@
     }
 
     // ── 5. 내부 빛나는 고딕 창문 · 눈결정 장미창 · 꼭대기 별 · 결정 반짝임 (windowsG) ──
-    const winG = el('g', { opacity: '0' }, root);
+    const winSvg = mkLayer(), crownSvg = mkLayer();   // 창 층 · 꼭대기 별 층(별 중심 (345, 58)을 한가운데에 둔 120px 상자 — CSS transform 의 축이 상자 가운데다)
+    crownSvg.setAttribute('viewBox', '285 -2 120 120');
+    Object.assign(crownSvg.style, { left: '285px', top: '-2px', width: '120px', height: '120px', overflow: 'visible', willChange: 'transform, opacity' });
+    bodyLayers.push(winSvg, crownSvg);
+    const winG = el('g', {}, winSvg);
     addLancet(winG, 345, 212, 24, 96);
     addLancet(winG, 304, 412, 20, 74);
     addLancet(winG, 386, 412, 20, 74);
@@ -879,7 +901,7 @@
     addLancet(winG, 182, 468, 22, 86);
     addLancet(winG, 508, 360, 18, 72);
     addLancet(winG, 508, 476, 22, 86);
-    const crownStar = addSnowStar(winG, 345, 58, 28, 2.5);
+    addSnowStar(el('g', {}, crownSvg), 345, 58, 28, 2.5);
 
     // 6. 결정화 진행 수평 서리광선 (성이 위로 솟아오를 때 끝단에서 빛나는 얼음 마법 빛줄기)
     const frostBeam = el('ellipse', { cx: '345', cy: '840', rx: '290', ry: '18', fill: 'url(#icFrostMist)', opacity: '0' }, root);
@@ -892,12 +914,17 @@
       [264, 275], [426, 275], [94, 455], [596, 465], [248, 315], [442, 322], [290, 546], [400, 546],
       [182, 480], [508, 490], [345, 620], [220, 720], [470, 720], [140, 815], [260, 785], [310, 290], [380, 290], [345, 58]
     ];
-    const glints = spPts.map(([x, y]) => {
+    const glintSets = [0, 1, 2, 3, 4, 5].map(k => {
+      const g = el('g', {}, root);
+      g.style.willChange = 'opacity';
+      return { g, ph: fr(k * .618 + .13) * 6.28, spd: 2.2 + 2.6 * fr(k * .377 + .41), v: '' };
+    });
+    const glints = spPts.map(([x, y], i) => {
       const sz = 4.5 + spRnd() * 5.5;
       const e = el('path', {
         d: `M0 ${-sz}L${(sz * .24).toFixed(1)} ${(-sz * .24).toFixed(1)}L${sz} 0L${(sz * .24).toFixed(1)} ${(sz * .24).toFixed(1)}L0 ${sz}L${(-sz * .24).toFixed(1)} ${(sz * .24).toFixed(1)}L${-sz} 0L${(-sz * .24).toFixed(1)} ${(-sz * .24).toFixed(1)}Z`,
         fill: '#ffffff', transform: `translate(${x} ${y})`, opacity: '0'
-      }, root);
+      }, glintSets[i % 6].g);
       return { e, x, y, ph: spRnd() * 6.28, spd: 2.2 + spRnd() * 2.6, yNorm: clamp((855 - y) / 795, 0, 1) };
     });
 
@@ -988,14 +1015,15 @@
     crownHit.addEventListener('pointerdown', e => { e.stopPropagation(); });
     crownHit.addEventListener('click', e => { e.stopPropagation(); triggerSuperAurora(); });
 
-    const clipProgress = new WeakMap();
-    function setClip(rectEl, u, yBottom, yTop) {
-      if (clipProgress.get(rectEl) === u) return;
-      clipProgress.set(rectEl, u);
-      const h = (yBottom - yTop) * u;
-      rectEl.setAttribute('y', (yBottom - h).toFixed(1));
-      rectEl.setAttribute('height', Math.max(0, h).toFixed(1));
+    // 층을 아래에서 위로 드러낸다 — yBottom 에서 yTop 까지. 다 드러나면 자르기를 걷는다.
+    const clipState = new WeakMap();
+    function setClip(layer, u, yBottom, yTop) {
+      const v = u >= 1 ? 'none' : `inset(${(yBottom - (yBottom - yTop) * u).toFixed(1)}px 0 0 0)`;
+      if (clipState.get(layer) === v) return;
+      clipState.set(layer, v);
+      layer.style.clipPath = v;
     }
+    let bodyOp = '', winOp = '';
 
     function render(ct, master, now) {
       lastNow = now || (performance.now() / 1000);
@@ -1010,6 +1038,7 @@
       if (any <= .004) {
         if (!castleHidden) {   // 숨김 상태에서는 같은 속성을 매 프레임 다시 쓰지 않는다
           root.setAttribute('opacity', '0');
+          bodyLayers.forEach(s => { s.style.display = 'none'; });
           gateHit.style.pointerEvents = 'none';
           crownHit.style.pointerEvents = 'none';
           crownBurst.setAttribute('opacity', '0');
@@ -1021,17 +1050,21 @@
         superStart = -1;
         return { auroraShow: 0, superShow: 0, elsaActive: false };
       }
+      if (castleHidden) bodyLayers.forEach(s => { s.style.display = ''; });
       castleHidden = false;
-      root.setAttribute('opacity', master.toFixed(3));
-      gateHit.style.pointerEvents = (pBase > .68 && master > .4) ? 'auto' : 'none';
-      crownHit.style.pointerEvents = (pWin > .25 && master > .4) ? 'auto' : 'none';
+      put(root, 'opacity', master.toFixed(3));
+      const op = master >= .999 ? '' : master.toFixed(3);
+      if (op !== bodyOp) { bodyOp = op; wingsSvg.style.opacity = centerSvg.style.opacity = baseSvg.style.opacity = op; }
+      const gatePE = (pBase > .68 && master > .4) ? 'auto' : 'none', crownPE = (pWin > .25 && master > .4) ? 'auto' : 'none';
+      if (gateHit.style.pointerEvents !== gatePE) gateHit.style.pointerEvents = gatePE;
+      if (crownHit.style.pointerEvents !== crownPE) crownHit.style.pointerEvents = crownPE;
 
       const aurPulse = .72 + .22 * Math.sin(ct * .65);
-      auroraG.setAttribute('opacity', (pAur * aurPulse).toFixed(3));
+      haloSvg.style.opacity = (pAur * aurPulse * master).toFixed(3);
 
-      setClip(clipBaseR, pBase, 865, 530);
-      setClip(clipWingsR, pWings, 865, 185);
-      setClip(clipCenterR, pCenter, 865, 45);
+      setClip(baseSvg, pBase, 865, 530);
+      setClip(wingsSvg, pWings, 865, 185);
+      setClip(centerSvg, pCenter, 865, 45);
 
       const buildProg = clamp((ct - 1.8) / 15.2, 0, 1);
       if (buildProg > .01 && buildProg < .99) {
@@ -1041,11 +1074,12 @@
         frostBeam.setAttribute('rx', lerp(310, 95, buildProg).toFixed(1));
         frostBeam.setAttribute('opacity', beamOp.toFixed(3));
       } else {
-        frostBeam.setAttribute('opacity', '0');
+        put(frostBeam, 'opacity', '0');
       }
 
       const winBreath = .84 + .16 * Math.sin(ct * 1.4);
-      winG.setAttribute('opacity', (pWin * winBreath).toFixed(3));
+      const wo = (pWin * winBreath * master).toFixed(3);
+      if (wo !== winOp) { winOp = wo; winSvg.style.opacity = crownSvg.style.opacity = wo; }
 
       // 꼭대기 눈결정 클릭 시 초특급 오로라 + 금가루·은가루 버스트!
       let superShow = 0;
@@ -1053,7 +1087,7 @@
         const st = lastNow - superStart;
         if (st >= SUPER_DUR) {
           superStart = -1;
-          crownBurst.setAttribute('opacity', '0');
+          put(crownBurst, 'opacity', '0');
         } else {
           superShow = st < 1.5 ? sm(st / 1.5) : st < 8.4 ? 1 : 1 - sm((st - 8.4) / 2.8);
           const sc = 1 + .45 * Math.sin(Math.min(1, st / 1.6) * Math.PI) + .12 * Math.sin(st * 5);
@@ -1061,16 +1095,20 @@
           crownBurst.setAttribute('transform', `translate(345 58) rotate(${(st * 28).toFixed(1)}) scale(${sc.toFixed(2)})`);
         }
       } else {
-        crownBurst.setAttribute('opacity', '0');
+        put(crownBurst, 'opacity', '0');
       }
-      crownStar.setAttribute('transform', `translate(345 58) rotate(${(ct * 8 + (superStart >= 0 ? (lastNow - superStart) * 55 : 0)).toFixed(1)}) scale(${(1 + superShow * .35).toFixed(2)}) translate(-345 -58)`);
+      crownSvg.style.transform = `rotate(${(ct * 8 + (superStart >= 0 ? (lastNow - superStart) * 55 : 0)).toFixed(1)}deg) scale(${(1 + superShow * .35).toFixed(2)})`;
 
+      // 반짝임 — 성이 올라온 높이까지만 켜지고(반짝임마다의 opacity, 결정화가 끝나면 더 바뀌지 않는다) 깜박임은 묶음의 opacity 로 한다
       for (let i = 0; i < glints.length; i++) {
         const g = glints[i];
         const unlocked = sm((buildProg - g.yNorm * .88) / .16);
-        if (unlocked <= .02) { g.e.setAttribute('opacity', '0'); continue; }
-        const tw = Math.pow(.5 + .5 * Math.sin(ct * g.spd + g.ph), 2.4);
-        g.e.setAttribute('opacity', (unlocked * (.18 + .82 * tw)).toFixed(2));
+        put(g.e, 'opacity', unlocked <= .02 ? '0' : unlocked.toFixed(2));
+      }
+      for (let i = 0; i < glintSets.length; i++) {
+        const s = glintSets[i];
+        const v = (.18 + .82 * Math.pow(.5 + .5 * Math.sin(ct * s.spd + s.ph), 2.4)).toFixed(2);
+        if (s.v !== v) { s.v = v; s.g.style.opacity = v; }
       }
 
       // ── 엘사 인터랙션 상태 (성문 클릭 시 문 열림 → 등장 → 오로라 시전 + 샤르르르~ 효과음 → 눈가루 비 → 퇴장 → 문 닫힘) ──
@@ -1127,19 +1165,20 @@
           auroraShow = et < 3.2 ? 0 : et < 5.4 ? sm((et - 3.2) / 2.2) : et < 10.6 ? 1 : 1 - sm((et - 10.6) / 2.9);
         }
       } else {
-        elsaG.setAttribute('opacity', '0');
-        magicArc.setAttribute('opacity', '0');
+        put(elsaG, 'opacity', '0');
+        put(magicArc, 'opacity', '0');
       }
 
+      // 성문은 기단 층에 있다 — 문이 움직일 때만 그 층을 다시 그린다
       const ds = (1 - doorOpen * .86).toFixed(3);
-      doorL.setAttribute('transform', `translate(296 0) scale(${ds} 1) translate(-296 0)`);
-      doorR.setAttribute('transform', `translate(394 0) scale(${ds} 1) translate(-394 0)`);
-      hallGlow.setAttribute('opacity', (.52 + .46 * doorOpen).toFixed(2));
+      put(doorL, 'transform', `translate(296 0) scale(${ds} 1) translate(-296 0)`);
+      put(doorR, 'transform', `translate(394 0) scale(${ds} 1) translate(-394 0)`);
+      put(hallGlow, 'opacity', (.52 + .46 * doorOpen).toFixed(2));
 
       return { ambient: pAur * master, auroraShow: auroraShow * master, superShow: superShow * master, elsaActive: elsaStart >= 0, superActive: superStart >= 0 };
     }
 
-    return { root, render, triggerElsa, triggerSuperAurora };
+    return { root, render, triggerElsa, triggerSuperAurora, layers: bodyLayers };
   }
 
   /* ── 소나무 · 잣나무 크리스마스 트리 정교한 장식 리그 (가랜드 · 3D 오너먼트 · 반짝이는 요정 전구 · 황금 별 탑퍼) ── */
@@ -1196,7 +1235,15 @@
       const orbG = svgEl(NS, 'g', { opacity: '0' }, root);
       const lightsG = svgEl(NS, 'g', { opacity: '0' }, root);
       const topperG = svgEl(NS, 'g', { opacity: '0' }, root);
-      const lights = [];
+      // 렉 방지(2026-12-13): 전구(트리 열두 그루에 8백여 개)마다 매 프레임 opacity 를 바꾸면 트리 전체를 다시 그린다.
+      //   전구를 나무마다 네 묶음으로 나눠 묶음에 합성 층을 주고, 반짝임은 묶음의 opacity 로만 한다(다시 그리지 않는다).
+      //   묶음마다 위상 · 빠르기가 달라(열두 그루 × 넷) 전구가 제각기 깜박이는 것처럼 보인다.
+      //   합성 층은 나무가 다 자란 뒤에만 준다(덱 CSS 의 svg.xm-grown .xm-lightset) — 자라는 동안에는 배율이 매 프레임 바뀌어 층마다 다시 그리게 된다.
+      const lightSets = [0, 1, 2, 3].map(k => {
+        const g = svgEl(NS, 'g', { class: 'xm-lightset' }, lightsG);
+        return { g, ph: fr((idx * 4 + k) * .618) * 6.28, spd: 2.0 + 2.4 * fr((idx * 4 + k) * .377 + .2), v: '' };
+      });
+      let lightN = 0;
       const H = p.H;
 
       // 1. 트리 내부 따뜻한 황금빛 아우라
@@ -1220,9 +1267,10 @@
 
       const addLight = (x, y, r, colIdx) => {
         const col = bulbCols[colIdx % bulbCols.length];
-        const halo = svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (r * 3.1).toFixed(1), fill: col, opacity: '.35' }, lightsG);
-        const core = svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: '#ffffff', stroke: col, 'stroke-width': '.7' }, lightsG);
-        lights.push({ halo, core, ph: rnd() * 6.28, spd: 2.0 + rnd() * 2.4 });
+        const setG = lightSets[lightN++ % 4].g;
+        svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (r * 3.1).toFixed(1), fill: col, opacity: '.7' }, setG);
+        svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: '#ffffff', stroke: col, 'stroke-width': '.7' }, setG);
+        rnd(); rnd();   // 종전에 전구마다 뽑던 위상 · 빠르기 자리 — 뒤따르는 장식의 무작위 배치가 달라지지 않게 그대로 넘긴다
       };
 
       const addBow = (x, y, s) => {
@@ -1319,7 +1367,7 @@
         }
       }
 
-      return { root, auraG, garlandG, orbG, lightsG, topperG, lights, back: p.back };
+      return { root, auraG, garlandG, orbG, lightsG, topperG, lightSets, back: p.back };
     });
 
     let hidden = false;   // 숨김 상태에서는 같은 속성을 매 프레임 다시 쓰지 않는다
@@ -1336,18 +1384,17 @@
       const opTop = sm((grow - .52) / .42);
       for (let i = 0; i < rigs.length; i++) {
         const r = rigs[i];
-        r.root.setAttribute('opacity', '1');
-        r.auraG.setAttribute('opacity', (opAura * (r.back ? .62 : .95)).toFixed(3));
-        r.garlandG.setAttribute('opacity', opGar.toFixed(3));
-        r.orbG.setAttribute('opacity', opOrb.toFixed(3));
-        r.lightsG.setAttribute('opacity', opLgt.toFixed(3));
-        r.topperG.setAttribute('opacity', opTop.toFixed(3));
+        put(r.root, 'opacity', '1');
+        put(r.auraG, 'opacity', (opAura * (r.back ? .62 : .95)).toFixed(3));
+        put(r.garlandG, 'opacity', opGar.toFixed(3));
+        put(r.orbG, 'opacity', opOrb.toFixed(3));
+        put(r.lightsG, 'opacity', opLgt.toFixed(3));
+        put(r.topperG, 'opacity', opTop.toFixed(3));
         if (opLgt > .02) {
-          for (let j = 0; j < r.lights.length; j++) {
-            const l = r.lights[j];
-            const tw = .45 + .55 * Math.pow(.5 + .5 * Math.sin(twinkleTime * l.spd + l.ph), 1.6);
-            l.halo.setAttribute('opacity', (.18 + .52 * tw).toFixed(2));
-            l.core.setAttribute('opacity', (.55 + .45 * tw).toFixed(2));
+          for (let j = 0; j < r.lightSets.length; j++) {
+            const l = r.lightSets[j];
+            const v = (.6 + .4 * Math.pow(.5 + .5 * Math.sin(twinkleTime * l.spd + l.ph), 1.6)).toFixed(2);
+            if (l.v !== v) { l.v = v; l.g.style.opacity = v; }
           }
         }
       }
@@ -1357,6 +1404,159 @@
   }
 
   /* ── 메인 크리스마스 피날레 컨트롤러 ────────────────────────────────────────────────── */
+  // 썰매가 가장 가까운 구간에 캐럴 재생 시각으로 인사와 종소리를 맞춘다.
+  function createGreeting(svg, NS) {
+    svg.style.pointerEvents = 'none';
+    svg.style.display = 'none';
+    const add = (tag, attrs, parent = svg) => svgEl(NS, tag, attrs, parent);
+    const defs = add('defs', {});
+    // 영문 인사 'Merry Christmas' — 필기체 금박 글자 · 왼쪽에서 오른쪽으로 번지는 등장 · 빛줄기 광택 · 장식선과 부제
+    const gold = add('linearGradient', { id:'santaGold', x1:0, y1:-150, x2:0, y2:40, gradientUnits:'userSpaceOnUse' }, defs);
+    [['0','#fffbe6'],['.32','#ffe9a3'],['.58','#f7c24a'],['.8','#c98a1f'],['1','#ffe7a0']].forEach(([o,c]) =>
+      add('stop', { offset:o, 'stop-color':c }, gold));
+    const sheen = add('linearGradient', { id:'santaSheen', x1:-900, y1:0, x2:-700, y2:-60, gradientUnits:'userSpaceOnUse' }, defs);
+    [['0','#fff',0],['.5','#fff',.95],['1','#fff',0]].forEach(([o,c,a]) =>
+      add('stop', { offset:o, 'stop-color':c, 'stop-opacity':a }, sheen));
+    const reveal = add('linearGradient', { id:'santaReveal', x1:-800, y1:0, x2:-640, y2:0, gradientUnits:'userSpaceOnUse' }, defs);
+    add('stop', { offset:0, 'stop-color':'#fff' }, reveal);
+    add('stop', { offset:1, 'stop-color':'#000' }, reveal);
+    const mask = add('mask', { id:'santaRevealMask', maskUnits:'userSpaceOnUse', x:-760, y:-320, width:1520, height:520 }, defs);
+    add('rect', { x:-760, y:-320, width:1520, height:520, fill:'url(#santaReveal)' }, mask);
+    const glowF = add('filter', { id:'santaGlow', x:'-20%', y:'-60%', width:'140%', height:'220%' }, defs);
+    add('feGaussianBlur', { stdDeviation:16 }, glowF);
+    const mist = add('radialGradient', { id:'santaMist' }, defs);
+    [['0','#ffffff',.9],['.35','#dffaff',.45],['1','#9fe8ff',0]].forEach(([o,c,a]) =>
+      add('stop', { offset:o, 'stop-color':c, 'stop-opacity':a }, mist));
+
+    const title = add('g', {});
+    // 꼭대기 눈결정 클릭 때와 같은 회전 광채 버스트(크기만 글자 폭에 맞춰 키움)
+    const burst = add('g', { opacity:0 }, title);
+    add('ellipse', { cx:0, cy:0, rx:430, ry:190, fill:'url(#santaMist)', opacity:.8 }, burst);
+    let rays = '';
+    for (let k = 0; k < 24; k++) {
+      const a = k*Math.PI/12, len = k%2 ? 150 : k%4 ? 230 : 300;
+      rays += `M${(Math.cos(a)*36).toFixed(1)} ${(Math.sin(a)*36).toFixed(1)}L${(Math.cos(a)*len).toFixed(1)} ${(Math.sin(a)*len).toFixed(1)}`;
+    }
+    add('path', { d:rays, stroke:'#fff2a6', 'stroke-width':2.2, 'stroke-linecap':'round', opacity:.8 }, burst);
+
+    const FONT = "Gabriola, 'Palatino Linotype', 'Book Antiqua', Georgia, serif";
+    const word = add('g', { mask:'url(#santaRevealMask)', 'text-anchor':'middle', 'font-family':FONT,
+      'font-size':230, 'stroke-linejoin':'round' }, title);
+    const line = (attrs) => {
+      const t = add('text', { x:0, y:0, textLength:1060, lengthAdjust:'spacingAndGlyphs', ...attrs }, word);
+      t.textContent = 'Merry Christmas';
+      return t;
+    };
+    line({ fill:'#ffd36a', opacity:.55, filter:'url(#santaGlow)' });
+    line({ y:7, fill:'#1c0611', stroke:'#1c0611', 'stroke-width':12, opacity:.55 });
+    line({ fill:'none', stroke:'#6e1426', 'stroke-width':10 });
+    line({ fill:'url(#santaGold)', stroke:'#fff3c4', 'stroke-width':1.4 });
+    const sheenText = line({ fill:'url(#santaSheen)', opacity:0 });
+
+    // 장식선 — 가는 금줄 · 가운데 육각 눈결정 · 양 끝 마름모, 그 아래 부제
+    const orn = add('g', { opacity:0, transform:'translate(0 62)' }, title);
+    const rule = add('g', {}, orn);
+    for (const s of [-1, 1]) {
+      add('path', { d:`M${s*34} 0L${s*330} 0`, stroke:'#ffe6a0', 'stroke-width':1.6, 'stroke-linecap':'round' }, rule);
+      add('path', { d:`M${s*340} -6L${s*346} 0L${s*340} 6L${s*334} 0Z`, fill:'#ffe6a0' }, rule);
+    }
+    let flake = '';
+    for (let k = 0; k < 6; k++) {
+      const a = k*Math.PI/3, c = Math.cos(a), s = Math.sin(a);
+      flake += `M0 0L${(c*18).toFixed(1)} ${(s*18).toFixed(1)}`;
+      const bx = c*11, by = s*11;
+      for (const d of [-1, 1]) {
+        const b = a + d*Math.PI/4;
+        flake += `M${bx.toFixed(1)} ${by.toFixed(1)}L${(bx+Math.cos(b)*6).toFixed(1)} ${(by+Math.sin(b)*6).toFixed(1)}`;
+      }
+    }
+    add('path', { d:flake, stroke:'#ffffff', 'stroke-width':1.8, 'stroke-linecap':'round' }, orn);
+    const sub = add('text', { y:52, 'text-anchor':'middle', 'font-family':"Georgia, 'Times New Roman', serif",
+      'font-size':27, 'letter-spacing':12, fill:'#f3f8ff', stroke:'#0c1a33', 'stroke-width':3,
+      'paint-order':'stroke fill' }, orn);
+    sub.textContent = "SEASON’S GREETINGS";
+    const stars = Array.from({length:34}, (_,i) => {
+      const a = i*2*Math.PI/34;
+      const star = add('path', { d:'M0 -1Q.08 -.09 .72 0Q.08 .09 0 1Q-.08 .09 -.72 0Q-.08 -.09 0 -1',
+        fill:i%3 ? '#fffbd6' : '#ffc438' });
+      return { star, x:662*Math.cos(a), y:145*Math.sin(a)+82*Math.cos(a)**2 };
+    });
+
+    let audio, bus, played = false;
+    function unlock() {
+      if (!window.AudioContext || new URLSearchParams(location.search).has('print')) return;
+      audio ??= new AudioContext();
+      if (audio.state === 'suspended') audio.resume().catch(()=>{});
+      if (audio.state === 'running') {
+        document.removeEventListener('pointerdown', unlock);
+        document.removeEventListener('keydown', unlock);
+      }
+    }
+    document.addEventListener('pointerdown', unlock, {passive:true});
+    document.addEventListener('keydown', unlock);
+    function chime() {
+      unlock();
+      if (!audio || audio.state !== 'running') return;
+      const volume = window.deckBgm?.get() ?? .25;
+      if (!volume || window.__coverCarol?.muted) return;
+      bus = audio.createGain();
+      bus.gain.value = Math.min(.46, volume*1.15);
+      bus.connect(audio.destination);
+      // 짧은 금속성 배음 위에 고음이 차례로 겹쳐 울린다.
+      [0,7,12,16,19,24,19,16,12,19,24,28,31].forEach((note,i) => {
+        const start = audio.currentTime + i*.073;
+        for (const [ratio,level,tail] of [[1,.19,1.48],[2.73,.045,.38],[4.14,.02,.18]]) {
+          const tone = audio.createOscillator(), gain = audio.createGain();
+          tone.frequency.value = 659.25 * 2**(note/12) * ratio;
+          gain.gain.setValueAtTime(0,start);
+          gain.gain.linearRampToValueAtTime(level,start+.005);
+          gain.gain.exponentialRampToValueAtTime(.0001,start+tail);
+          tone.connect(gain).connect(bus);
+          tone.start(start);
+          tone.stop(start+tail);
+        }
+      });
+    }
+    const greet = t => {
+      if (t < 6.55 || t >= 9.65) {
+        if (played) { bus?.disconnect(); bus = null; played = false; }
+        if (svg.style.display !== 'none') svg.style.display = 'none';
+        return;
+      }
+      if (!played && t < 8.5) { chime(); played = true; }
+      svg.style.display = '';
+      const age = t-6.55, fade = sm((t-9.03)/.62), live = 1-fade;
+      const grow = sm(age/1.05);
+      title.setAttribute('transform',`translate(800 ${210-46*fade}) scale(${.93+.07*grow+.012*Math.sin(age*2.4)})`);
+      title.setAttribute('opacity',live);
+      // 글자는 왼쪽에서 오른쪽으로 부드러운 경계를 두고 번지며 드러난다
+      const edge = lerp(-640, 800, grow);
+      reveal.setAttribute('x1', edge-170); reveal.setAttribute('x2', edge);
+      // 다 드러난 뒤 빛줄기가 글자 위를 비스듬히 두 번 훑는다
+      const sw = (age-.85)/1.05;
+      if (sw > 0 && sw < 2) {
+        const c = lerp(-720, 720, sw%1);
+        sheen.setAttribute('x1', c-200); sheen.setAttribute('x2', c+60);
+        sheenText.setAttribute('opacity', (.9*Math.sin(Math.PI*(sw%1))).toFixed(3));
+      } else sheenText.setAttribute('opacity', 0);
+      const bs = 1+.3*Math.sin(Math.min(1, age/1.6)*Math.PI)+.06*Math.sin(age*5);
+      burst.setAttribute('opacity', (.7*sm(age/.5)).toFixed(3));
+      burst.setAttribute('transform', `translate(0 -55) rotate(${(age*24).toFixed(1)}) scale(${bs.toFixed(3)} ${(bs*.62).toFixed(3)})`);
+      const ou = sm((age-.55)/.7);
+      orn.setAttribute('opacity', ou.toFixed(3));
+      rule.setAttribute('transform', `scale(${(.2+.8*ou).toFixed(3)} 1)`);
+      sub.setAttribute('letter-spacing', (12+16*(1-ou)).toFixed(1));
+      stars.forEach(({star,x,y},i) => {
+        const r = (6+20*(.5+.5*Math.sin(age*9+i*13.4))**3)*sm(age/.44)*live;
+        star.setAttribute('transform',`translate(${800+x} ${170+y-9*age}) scale(${r})`);
+      });
+    };
+    // 인사가 뜰 때의 배경 — 꼭대기 눈결정 클릭과 같은 초특급 오로라 · 금은가루의 세기(글자보다 조금 길게 남는다)
+    greet.aura = t => t < 6.35 || t >= 11.6 ? 0 : t < 7.0 ? sm((t-6.35)/.65) : t < 9.4 ? 1 : 1-sm((t-9.4)/2.2);
+    return greet;
+  }
+
+
   window.createCoverChristmas = function createCoverChristmas(ctx) {
     const { sec, so, trees, svg: groveSvg, NS, NB } = ctx;
     const W = 1600, H = 900;
@@ -1386,10 +1586,15 @@
     const treeSnowCv = mkCanvas(2, false);
     const ctxTreeSnow = treeSnowCv.getContext('2d');
     const bgSvg = mkSvg(5);
+    // 렉 방지(2026-12-13): 별 36개의 깜박임이 밤하늘(흐림 필터를 쓴 마스크)까지 매 프레임 다시 그리지 않게 별만 따로 떼어 낸 층에 둔다
+    const starSvg = mkSvg(5);
+    starSvg.style.willChange = 'opacity';
     const iceCastleSvg = mkSvg(5);
     const snowBackCv = mkCanvas(5, true);
     const stageSvg = mkSvg(6);
     const snowFrontCv = mkCanvas(7, true);
+    const greetingSvg = mkSvg(8);
+    const greet = createGreeting(greetingSvg, NS);
     const ctxBack = snowBackCv.getContext('2d');
     const ctxFront = snowFrontCv.getContext('2d');
 
@@ -1409,7 +1614,10 @@
 
     // 왼쪽 겨울왕국 얼음의 성 리그 & 소나무 · 잣나무 크리스마스 트리 장식 리그
     const iceCastle = createIceCastleRig(iceCastleSvg, NS, playAuroraSfx);
+    const cinema = window.attachCoverCinema?.(trees, iceCastle);
     const treeDeco = (trees && groveSvg) ? buildTreeDecorations(trees, groveSvg, NS) : null;
+    const frozenTree = (trees && groveSvg && window.attachCoverFrozenTree) ? window.attachCoverFrozenTree(trees, groveSvg, NS, playAuroraSfx) : null;
+    const scissor = (trees && groveSvg && window.attachCoverScissor) ? window.attachCoverScissor(trees, groveSvg, NS, playAuroraSfx, sec) : null;
 
     // ── 엘사 오로라 쇼 & 꼭대기 눈결정 초특급 오로라 + 눈가루 · 금가루 · 은가루 파티클 ──
     const auroraDust = [];
@@ -1453,6 +1661,7 @@
         g.addColorStop(0, '#ffffff'); g.addColorStop(.45, col); g.addColorStop(1, 'rgba(200,248,255,0)');
         x.fillStyle = g; x.beginPath(); x.arc(h, h, h, 0, Math.PI * 2); x.fill();
         sprGlow.set(col, c);
+        bake(c, b => sprGlow.set(col, b));
       }
       return c;
     };
@@ -1466,21 +1675,26 @@
         x.lineTo(h, h + s); x.lineTo(h - s * .25, h + s * .25); x.lineTo(h - s, h); x.lineTo(h - s * .25, h - s * .25);
         x.closePath(); x.fill();
         sprStar.set(col, c);
+        bake(c, b => sprStar.set(col, b));
       }
       return c;
     };
-    function drawElsaAuroraAndDust(cBack, cFront, auroraShow, superShow, now, ambient = 0) {
+    // greetShow: 산타 'Merry Christmas' 인사 배경 — 꼭대기 눈결정 클릭 효과를 인사 글자(가운데) 기준으로 펼친다
+    function drawElsaAuroraAndDust(cBack, cFront, auroraShow, superShow, now, ambient = 0, greetShow = 0) {
       const dt = clamp(now - lastDustNow, 0, .06);
       lastDustNow = now;
+      const greetLead = greetShow > superShow;
+      if (greetLead) superShow = greetShow;
+      const ox = greetLead ? 800 : 345, oy = greetLead ? 165 : 58;
       const totalAur = Math.max(auroraShow, superShow, ambient*.39);
       if (totalAur > .02) {
         const isSuper = superShow > .02;
         const spread = isSuper ? sm(Math.max(auroraShow, superShow) * 1.25) : sm(auroraShow * 1.15);
         const wSpan = isSuper ? (520 + 1180 * spread) : (810 + 890 * spread);
-        const x0 = isSuper ? (345 - 385 * spread) : (-60 + 60 * spread);
+        const x0 = !isSuper ? (-60 + 60 * spread) : greetLead ? (800 - wSpan / 2) : (345 - 385 * spread);
         const ribbons = isSuper ? AUR_RIBBONS_SUPER : AUR_RIBBONS_ELSA;
         const intensity = Math.max(totalAur, superShow * 1.12);
-        const mode = isSuper ? 'super' : auroraShow > .02 ? 'gate' : 'ambient';
+        const mode = isSuper ? (greetLead ? 'greet' : 'super') : auroraShow > .02 ? 'gate' : 'ambient';
         const interval = mode === 'ambient' ? 1/15 : 1/30;
         if (mode !== aurMode || now < aurTime || now - aurTime >= interval - .001) {
           aurMode = mode;
@@ -1557,8 +1771,8 @@
           for (let k = 0; k < spawnGS; k++) {
             const isGold = (k % 2 === 0);
             const fromCrown = (k % 5 === 0);
-            const px = fromCrown ? (345 + (Math.random() - .5) * 40) : (Math.random() * W);
-            const py = fromCrown ? (58 + (Math.random() - .5) * 26) : (40 + Math.random() * 260);
+            const px = fromCrown ? (ox + (Math.random() - .5) * (greetLead ? 900 : 40)) : (Math.random() * W);
+            const py = fromCrown ? (oy + (Math.random() - .5) * (greetLead ? 110 : 26)) : (40 + Math.random() * 260);
             const ang = Math.random() * Math.PI * 2;
             auroraDust.push({
               x: px, y: py,
@@ -1704,7 +1918,6 @@
       </mask>
     </defs>
     <rect class="xm-sky" width="1600" height="900" fill="url(#xmSky)" mask="url(#xmSkyMask)" opacity="0"/>
-    <g class="xm-stars" opacity="0"></g>
     <g class="xm-spot" filter="url(#xmBlur)" opacity="0">
       <path d="${beam}" fill="#ffe9a6" opacity=".36"/>
       <ellipse cx="${f1(CX)}" cy="${f1(GY - 52)}" rx="260" ry="150" fill="url(#xmStageHalo)"/>
@@ -1716,18 +1929,29 @@
     </g>`;
 
     const skyEl = bgSvg.querySelector('.xm-sky');
-    const starsG = bgSvg.querySelector('.xm-stars');
+    const starsG = svgEl(NS, 'g', { class: 'xm-stars', opacity: '0' }, starSvg);
     const spotEl = bgSvg.querySelector('.xm-spot');
     const driftEl = bgSvg.querySelector('.xm-drift');
 
     // 밤하늘 반짝이는 별 36개
     let starSd = 20261217;
     const sRnd = () => ((starSd = (starSd * 16807) % 2147483647) / 2147483647);
-    const stars = Array.from({ length: 36 }, () => {
-      const x = 40 + sRnd() * 1520, y = 24 + sRnd() * 440, r = 1.1 + sRnd() * 2.1, ph0 = sRnd() * 6.28;
-      const e = svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: sRnd() > .3 ? '#ffffff' : '#ffeaa0' }, starsG);
-      return { e, ph0 };
+    //   렉 방지(2026-12-13): 별마다 opacity 를 매 프레임 바꾸지 않는다 — 위상이 가까운 별끼리 여섯 묶음으로 나눠 묶음(합성 층)의 opacity 로 깜박인다
+    const starSets = [0, 1, 2, 3, 4, 5].map(k => {
+      const g = svgEl(NS, 'g', {}, starsG);
+      g.style.willChange = 'opacity';
+      return { g, ph: (k + .5) / 6 * 6.28, v: '' };
     });
+    for (let i = 0; i < 36; i++) {
+      const x = 40 + sRnd() * 1520, y = 24 + sRnd() * 440, r = 1.1 + sRnd() * 2.1, ph0 = sRnd() * 6.28;
+      svgEl(NS, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: sRnd() > .3 ? '#ffffff' : '#ffeaa0' }, starSets[Math.min(5, Math.floor(ph0 / 6.28 * 6))].g);
+    }
+    const twinkleStars = (base, amp, arg) => {
+      for (let i = 0; i < starSets.length; i++) {
+        const s = starSets[i], v = clamp(base + amp * Math.sin(arg + s.ph), 0, 1).toFixed(2);
+        if (s.v !== v) { s.v = v; s.g.style.opacity = v; }
+      }
+    };
 
     // 캐릭터 SVG 공용 그라데이션 정의
     stageSvg.innerHTML = `<defs>
@@ -1821,8 +2045,8 @@
       x.fillStyle = g; x.beginPath(); x.arc(h, h, h, 0, Math.PI * 2); x.fill();
       return cv;
     };
-    const flakeSprite = mkGlowSprite([[0, 'rgba(255,255,255,1)'], [.56, 'rgba(244,251,255,.86)'], [1, 'rgba(225,242,255,0)']]);
-    const softFlake = mkGlowSprite([[0,'white'],[.38,'rgba(237,250,255,.53)'],[1,'rgba(225,242,255,0)']]);
+    let flakeSprite = mkGlowSprite([[0, 'rgba(255,255,255,1)'], [.56, 'rgba(244,251,255,.86)'], [1, 'rgba(225,242,255,0)']]);
+    let softFlake = mkGlowSprite([[0,'white'],[.38,'rgba(237,250,255,.53)'],[1,'rgba(225,242,255,0)']]);
     // 두 번 갈라지는 여섯 갈래 눈결정을 한 번만 그려 두고 회전시킨다.
     const crystals = [0, 1, 2, 3].map(k => {
       const cv = document.createElement('canvas');
@@ -1858,7 +2082,11 @@
       }
       return cv;
     });
-    const trailSprite = mkGlowSprite([[0, 'rgba(255,252,220,.98)'], [.45, 'rgba(255,216,96,.64)'], [1, 'rgba(255,212,92,0)']]);
+    let trailSprite = mkGlowSprite([[0, 'rgba(255,252,220,.98)'], [.45, 'rgba(255,216,96,.64)'], [1, 'rgba(255,212,92,0)']]);
+    bake(flakeSprite, b => { flakeSprite = b; });
+    bake(softFlake, b => { softFlake = b; });
+    bake(trailSprite, b => { trailSprite = b; });
+    crystals.forEach((cv, i) => bake(cv, b => { crystals[i] = b; }));
 
     function drawSnowLayer(c, flakes, density, timeSec, gust, swirlInfo, trailInfo, fallScale) {
       c.clearRect(0, 0, W, H);
@@ -2059,6 +2287,9 @@
     };
 
     let active = false, lastState = null, carolTriggered = false;
+    // 산타 · 썰매 · 루돌프가 없는 동안(캐럴 장면에서 썰매가 떠난 뒤)에는 빈 무대 층을 화면 합성에서 뺀다
+    let stageShown = true;
+    const showStage = v => { if (stageShown !== v) { stageShown = v; stageSvg.style.display = v ? '' : 'none'; } };
     let directCarol = false, snowPaused = false, snowMix = 1;
 
     // 1쪽 '정필수 상무' 클릭 단축 동작:
@@ -2093,6 +2324,8 @@
     }
 
     function hideAll() {
+      window.sdgGlobe?.snow?.(0);
+      cinema?.ready(false);
       if (!active) return;
       active = false;
       carolTriggered = false;
@@ -2111,11 +2344,14 @@
       snowFrontCv.style.display = 'none';
       ctxBack.clearRect(0, 0, W, H);
       ctxFront.clearRect(0, 0, W, H);
+      greet(-1);
       stopAuroraSfx();
       auroraDust.length = 0;
       aurMode = '';
       if (iceCastle) iceCastle.render(0, 0);
       if (treeDeco) treeDeco.render(0, 0);
+      if (frozenTree) frozenTree.hide();
+      if (scissor) scissor.hide();
       if (santaInSleigh) { stageSvg.appendChild(santa.g); santaInSleigh = false; }
       lastState = null;
     }
@@ -2127,6 +2363,7 @@
       const ca = window.__coverAudio;
       const carolEl = window.__coverCarol;
       const carolOn = !!(ca && ca.isCarol && ca.isCarol() && carolEl);
+      if (!carolOn) { cinema?.ready(false); greet(-1); }
 
       // 산타 썰매가 이륙하는 순간(sq >= 28.8) 환상적인 크리스마스 캐럴 음악으로 부드럽게 전환!
       if (sq < 20) carolTriggered = false;
@@ -2148,15 +2385,17 @@
         const master = fadeOut;
 
         // 밤하늘 · 반짝이는 별 · 눈 언덕
-        skyEl.setAttribute('opacity', (.80 * master).toFixed(3));
-        starsG.setAttribute('opacity', (.92 * master).toFixed(3));
-        stars.forEach(st => st.e.setAttribute('opacity', (.42 + .58 * Math.sin(ct * 2.1 + st.ph0)).toFixed(2)));
-        driftEl.setAttribute('opacity', (.92 * master).toFixed(3));
-        spotEl.setAttribute('opacity', (directCarol ? 0 : clamp(.65 * (1 - sm(ct / 2.4)) * master, 0, 1)).toFixed(3));
+        put(skyEl, 'opacity', (.80 * master).toFixed(3));
+        put(starsG, 'opacity', (.92 * master).toFixed(3));
+        twinkleStars(.42, .58, ct * 2.1);
+        put(driftEl, 'opacity', (.92 * master).toFixed(3));
+        put(spotEl, 'opacity', (directCarol ? 0 : clamp(.65 * (1 - sm(ct / 2.4)) * master, 0, 1)).toFixed(3));
 
         // 이름 클릭으로 캐럴만 재생할 때는 비행을 건너뛴다.
         const flightU = directCarol ? 9 : ct/10;
         const inFlight = flightU < 1;
+        greet(directCarol ? -1 : ct);
+        showStage(inFlight);
         const phC = 197 + ct * 2.5;
         if (inFlight) {
           const {x:slX,y:slY,scale:slScale} = orbit(flightU);
@@ -2218,22 +2457,26 @@
             ln.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)}Q${((ax + p.x) * .5).toFixed(1)} ${((ay + p.y) * .5 + 14).toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
           });
         } else {
-          sleigh.g.setAttribute('opacity', '0');
-          santa.g.setAttribute('opacity', '0');
-          reinsG.setAttribute('opacity', '0');
-          rudolphs.forEach(r => r.g.setAttribute('opacity', '0'));
+          put(sleigh.g, 'opacity', '0');
+          put(santa.g, 'opacity', '0');
+          put(reinsG, 'opacity', '0');
+          rudolphs.forEach(r => put(r.g, 'opacity', '0'));
         }
 
         // 2. 소나무 · 잣나무가 더 크고 정교한 크리스마스 트리로 완성 + 왼쪽 거대한 겨울왕국 얼음의 성이 천천히 결정화!
         const ctBuild = directCarol ? (ct + 1.8) : ct;
         const treeGrow = sm((ctBuild - 1.6) / 8.2) * master;
+        cinema?.ready(treeGrow > .35 && master > .4);
         if (treeDeco) treeDeco.render(treeGrow, ctBuild);
+        const frozenState = frozenTree ? frozenTree.render(treeGrow, master, now) : { active: false };
+        if (scissor) scissor.render(treeGrow, master, now);
         const castleState = iceCastle ? iceCastle.render(ctBuild, master, now) : { auroraShow: 0 };
 
         // 3. 잔잔하게 내리는 함박눈 (정필수 상무 재클릭 시 눈내림 멈춤 ↔ 다시 내림 토글)
         snowMix += ((snowPaused ? 0 : 1) - snowMix) * .08;
         if (snowMix < .005 && snowPaused) snowMix = 0;
         const calmU = sm((ctBuild - 2.5) / 5.5);
+        window.sdgGlobe?.snow?.(master * snowMix);
         const snowDensity = lerp(1.55, 1.38, calmU) * master * snowMix;
         const fallScale = lerp(.92, .48, calmU);
         const gust = lerp(.55, .10, calmU) + .08 * Math.sin(ct * .45);
@@ -2242,15 +2485,16 @@
 
         drawSnowLayer(ctxBack, backFlakes, snowDensity, timeSec, gust, null, trailInfo, fallScale);
         drawSnowLayer(ctxFront, frontFlakes, snowDensity * 1.05, timeSec + .15, gust * 1.1, null, null, fallScale * .95);
-        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now, castleState.ambient);
+        drawElsaAuroraAndDust(ctxBack, ctxFront, castleState.auroraShow || 0, castleState.superShow || 0, now, castleState.ambient, directCarol ? 0 : greet.aura(ct) * master);
 
-        lastState = { phase: inFlight ? 'carol-flight' : 'carol-christmas-tree', carolTime: +ct.toFixed(2), treeGrow: +treeGrow.toFixed(2), snow: +snowDensity.toFixed(2), snowPaused, elsa: !!castleState.elsaActive, superAurora: !!castleState.superActive, aurora: +(castleState.auroraShow || 0).toFixed(2) };
+        lastState = { phase: inFlight ? 'carol-flight' : 'carol-christmas-tree', carolTime: +ct.toFixed(2), treeGrow: +treeGrow.toFixed(2), snow: +snowDensity.toFixed(2), snowPaused, elsa: !!castleState.elsaActive, frozenTree: !!frozenState.active, superAurora: !!castleState.superActive, aurora: +(castleState.auroraShow || 0).toFixed(2) };
         return { dim: master, treeGrow, liftTrees: treeGrow > .02, carolActive: true };
       }
 
       // 활성화 구간: sq = -36 (52.84초) ~ +48 (86.44초 곡 끝)
       const inWindow = sq > -PRE - 4.2 && sq < 48.2 && mix > .02;
       if (!inWindow) { hideAll(); return { dim: 0, treeGrow: 0, liftTrees: false, carolActive: false }; }
+      showStage(true);
       if (!active) {
         active = true;
         snowBackCv.style.display = '';
@@ -2258,6 +2502,8 @@
       }
       if (iceCastle) iceCastle.render(0, 0);
       if (treeDeco) treeDeco.render(0, 0);
+      if (frozenTree) frozenTree.hide();
+      if (scissor) scissor.hide();
 
       // 루프 직전(sq > 45.8, t > 85.56초) 부드러운 정리 + 시작 4박 페이드인
       const fadeIn = sm((sq + PRE + 4) / 4);
@@ -2268,7 +2514,7 @@
       const nightDepth = sq < 28 ? lerp(.64, .74, sm((sq + 14) / 28)) : lerp(.74, .82, sm((sq - 28) / 10));
       skyEl.setAttribute('opacity', (nightDepth * master).toFixed(3));
       starsG.setAttribute('opacity', (.85 * master).toFixed(3));
-      stars.forEach(st => st.e.setAttribute('opacity', (.45 + .55 * Math.sin(ph * 1.4 + st.ph0)).toFixed(2)));
+      twinkleStars(.45, .55, ph * 1.4);
       driftEl.setAttribute('opacity', (.92 * master).toFixed(3));
 
       // 스포트라이트: 춤 · 헤드스핀 때 강하고, 썰매 이륙 후 서서히 걷힘
@@ -2561,6 +2807,7 @@
       else if (sq < 35) snowDensity = lerp(.96, 1.72, sm((sq - 28) / 7));
       else snowDensity = 1.85;
       snowDensity *= master;
+      window.sdgGlobe?.snow?.(master);
 
       const timeSec = ph * .4;   // 150 BPM 기준 연속 시각 (스크럽해도 결정론적!)
       const gust = sq >= 28 ? (.62 + .42 * Math.sin(timeSec * .9)) : (.22 * Math.sin(timeSec * .6));
@@ -2575,7 +2822,7 @@
     }
 
     return {
-      layers: [treeSnowCv, bgSvg, iceCastleSvg, snowBackCv, stageSvg, snowFrontCv],
+      layers: [treeSnowCv, bgSvg, starSvg, ...(iceCastle.layers || []), iceCastleSvg, snowBackCv, stageSvg, snowFrontCv, greetingSvg, ...(scissor ? [scissor.canvas] : [])],
       update,
       onBassKick,
       hide: hideAll,
