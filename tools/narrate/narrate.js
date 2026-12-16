@@ -12,7 +12,11 @@
   const idx = () => (window.DECK && window.DECK.index ? window.DECK.index() : 0);
   const keyAt = i => { const s = slides()[i]; return s && s.dataset.key; };
   let A = null, cur = null, ci = 0, raf = 0, chain = false, ownMove = false, startTm = 0, endTm = 0;
-  let paused = false, pauseAt = 0, pausedSum = 0, lp = null, mv = null, btn = null;
+  let paused = false, pauseAt = 0, pausedSum = 0, lp = null, mv = null, btn = null, spk = null, spm = null;
+  /* 나레이션 속도(2026-12-15 사용자 지시 — 1.0 1.1 1.2 1.3 1.5 1.7 2.0 선택). 연출은 음성 시각(currentTime)을 따르므로 속도를 바꿔도 맞는다. 고른 값은 이 브라우저에 남긴다 */
+  const RATES = [1, 1.1, 1.2, 1.3, 1.5, 1.7, 2], RATE_KEY = 'kh-narr-rate';
+  let rate = 1; try { const v = +localStorage.getItem(RATE_KEY); if (RATES.includes(v)) rate = v; } catch (e) {}
+  const rateTx = v => v.toFixed(1) + '×';
   const clock = () => (paused ? pauseAt : performance.now()) - pausedSum;
 
   /* ── 대상 찾기 — 그 장(section) 안의 CSS 선택자, 끝의 @n 은 n 번째만 ── */
@@ -85,7 +89,7 @@
     const pt = P(); if (pt) { window.presentTools.setTool('none', true); pt.reset(); }
     cur = { key: k, i, ...d }; ci = 0; chain = !!chained; paused = false; pausedSum = 0;
     if (bgmMode !== 'user') bgmStart('narr');   // 사람이 틀어 둔 곡이 있으면 그대로 둔다
-    A = new Audio(d.src); A.preload = 'auto';
+    A = new Audio(d.src); A.preload = 'auto'; A.playbackRate = rate; A.defaultPlaybackRate = rate; A.preservesPitch = true;
     A.addEventListener('ended', finish);
     A.addEventListener('error', () => { console.warn('[자동 설명] 음성 파일을 읽지 못했다 —', d.src); stop(); });
     startTm = setTimeout(() => { if (!A || paused) return; const p = A.play(); if (p && p.catch) p.catch(e => { console.warn('[자동 설명] 재생 차단', e); stop(); }); }, LEAD);
@@ -240,6 +244,7 @@
     if (!btn) return;
     const has = !!data()[keyAt(idx())];
     btn.hidden = !has && !cur;
+    if (spk) spk.hidden = !has && !cur;
     btn.classList.toggle('run', !!A && !paused);
     btn.classList.toggle('pause', !!A && paused);
     if (!A && st !== 'done') btn.style.setProperty('--p', 0);
@@ -253,26 +258,47 @@
   }
   function build() {
     btn = document.createElement('div'); btn.className = 'pnarr'; btn.hidden = true;
-    btn.innerHTML = '<button type="button" class="pn-go"><span class="pn-i"></span><span class="pn-m">자동 설명</span><span class="pn-t">0:00 / 0:00</span></button><span class="pn-bar" title="눌러서 · 끌어서 위치 옮기기"><i></i><s></s></span><button type="button" class="pn-x" aria-label="자동 설명 중지" title="중지 (Esc)" hidden><b></b></button>';
+    btn.innerHTML = '<button type="button" class="pn-go"><span class="pn-i"></span><span class="pn-m">자동 설명</span><span class="pn-t">0:00 / 0:00</span></button><span class="pn-bar" title="눌러서 · 끌어서 위치 옮기기"><i></i><s></s></span><button type="button" class="pn-sp" title="나레이션 속도">1.0×</button><button type="button" class="pn-x" aria-label="자동 설명 중지" title="중지 (Esc)" hidden><b></b></button>';
     btn.addEventListener('mousedown', e => e.preventDefault());   // 포커스를 쥐지 않게 — 키가 덱으로 남는다
     btn.querySelector('.pn-go').addEventListener('click', e => { if (A) togglePause(); else play(e.shiftKey); });
     btn.querySelector('.pn-x').addEventListener('click', () => stop());
+    /* 속도 목록 — 단추 위로 펼친다. .pnarr 는 overflow:hidden 이라 목록은 body 에 따로 둔다 */
+    const spb = btn.querySelector('.pn-sp'); spb.textContent = rateTx(rate);
+    spm = document.createElement('div'); spm.className = 'pn-spm'; spm.hidden = true;
+    spm.innerHTML = RATES.map(v => `<button type="button" data-r="${v}">${rateTx(v)}</button>`).join('');
+    spm.addEventListener('mousedown', e => e.preventDefault());
+    const markRate = () => { spb.textContent = rateTx(rate); spm.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.r === rate)); };
+    spm.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      rate = +b.dataset.r; try { localStorage.setItem(RATE_KEY, String(rate)); } catch (err) {}
+      if (A) { A.playbackRate = rate; A.defaultPlaybackRate = rate; } markRate(); spm.hidden = true; });
+    spb.addEventListener('click', e => { e.stopPropagation(); if (!spm.hidden) { spm.hidden = true; return; }
+      const r = spb.getBoundingClientRect(); spm.style.left = r.left + 'px'; spm.style.bottom = (innerHeight - r.top + 6) + 'px'; markRate(); spm.hidden = false; });
+    addEventListener('click', e => { if (spm && !spm.hidden && !spm.contains(e.target)) spm.hidden = true; });
+    document.body.appendChild(spm);
     const pb = btn.querySelector('.pn-bar');
     pb.addEventListener('pointerdown', e => { e.preventDefault(); pb.setPointerCapture(e.pointerId); drag = bar(e); btn.classList.add('drag'); });
     pb.addEventListener('pointermove', e => { if (drag != null) drag = bar(e); });
     const up = e => { if (drag == null) return; const t = bar(e); drag = null; btn.classList.remove('drag'); seek(t); };
     pb.addEventListener('pointerup', up);
     pb.addEventListener('pointercancel', () => { drag = null; btn.classList.remove('drag'); sync(); });
+    /* 나레이션 표시(2026-12-15 사용자 지시 '나레이션이 있는 페이지는 좌측 하단에 작게 반투명 스피커 아이콘') — 자동 설명이 있는 장에만 보인다.
+       포인터가 다가와 자동 설명 단추가 나타나면(body.pn-near) 비켜 준다. 눌러도 자동 설명이 시작된다 */
+    spk = document.createElement('button'); spk.type = 'button'; spk.className = 'pn-spk'; spk.hidden = true;
+    spk.title = '이 장은 나레이션이 있습니다 — N 또는 눌러서 자동 설명'; spk.setAttribute('aria-label', '나레이션 있음 — 자동 설명 재생');
+    spk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path class="w" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>';
+    spk.addEventListener('mousedown', e => e.preventDefault());
+    spk.addEventListener('click', () => { if (A) togglePause(); else play(false); });
+    document.body.appendChild(spk);
     document.body.appendChild(btn); buildMenu(); sync();
     /* 근처에서만 보이기(2026-11-29 사용자 지시) — 평소에는 감추고, 포인터가 두 단추를 둘러싼 구역(여백 70px) 안에 들어오면 나타낸다.
        목록을 펼쳐 둔 동안은 그 목록까지 구역에 든다. 키보드 조작으로는 나타나지 않는다. */
     const near = e => {
       let hit = false;
-      [btn, menu, menu.classList.contains('open') || menu.matches(':hover') ? menu.querySelector('.pb-fly') : null].forEach(n => {
+      [btn, menu, menu.classList.contains('open') || menu.matches(':hover') ? menu.querySelector('.pb-fly') : null, spm].forEach(n => {
         if (!n || n.hidden) return; const r = n.getBoundingClientRect(); if (!r.width) return;
         if (e.clientX > r.left - 70 && e.clientX < r.right + 70 && e.clientY > r.top - 70 && e.clientY < r.bottom + 40) hit = true; });
       document.body.classList.toggle('pn-near', hit);
-      if (!hit) menu.classList.remove('open');
+      if (!hit) { menu.classList.remove('open'); if (spm) spm.hidden = true; }
     };
     addEventListener('mousemove', near, { passive: true });
     document.documentElement.addEventListener('mouseleave', () => { document.body.classList.remove('pn-near'); menu.classList.remove('open'); });

@@ -119,3 +119,27 @@ body.idle #ai-tutor-root:not(.open) .ai-btn{opacity:0;pointer-events:none}
 #ai-tutor-root .ai-warn{flex-basis:100%}
 @media print{ #ai-tutor-root{display:none !important} }
 @media (prefers-reduced-motion: reduce){ #ai-tutor-root .ai-btn{transition:none} #ai-tutor-root .ai-vanim i{animation:none !important;opacity:1} }
+
+/* 문서 기반 답변(RAG, 2026-12-14) — '문서' 단추 · 문서 창(켜기 · 목록 · 올리기) · 답 아래 찾은 문서 조각 */
+#ai-tutor-root .ai-docbtn{border:1px solid #c9d1d7;background:#fff;color:#1d2328;font-family:inherit;font-size:12px;font-weight:700;padding:2px 8px;cursor:pointer}
+#ai-tutor-root .ai-docbtn[hidden]{display:none}
+#ai-tutor-root .ai-docbtn.on{border-color:#00753A;color:#00753A}
+#ai-tutor-root.rag .ai-docbtn{background:#00753A;border-color:#00753A;color:#fff}
+#ai-tutor-root .ai-docs{border-top:1px solid #e3e7ea;padding:8px 14px;background:#f7f9fa;font-size:13px;max-height:38%;display:flex;flex-direction:column;gap:6px}
+#ai-tutor-root .ai-docs[hidden]{display:none}
+#ai-tutor-root .ai-doctop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ai-tutor-root .ai-rag{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#1d2328;cursor:pointer;white-space:nowrap}
+#ai-tutor-root .ai-docstate{color:#5b6670}
+#ai-tutor-root .ai-doclist{list-style:none;margin:0;padding:0;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:3px}
+#ai-tutor-root .ai-doclist li{display:flex;align-items:baseline;gap:6px;min-width:0}
+#ai-tutor-root .ai-doclist li b{flex:0 0 auto;color:#00753A}
+#ai-tutor-root .ai-docname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ai-tutor-root .ai-docmeta{flex:0 0 auto;color:#7a858e;font-size:12px}
+#ai-tutor-root .ai-doclist li.err .ai-docmeta{color:#a1302b}
+#ai-tutor-root .ai-docx,#ai-tutor-root .ai-docup,#ai-tutor-root .ai-docre{border:1px solid #c9d1d7;background:#fff;color:#3b4650;font-family:inherit;font-size:12px;font-weight:700;padding:2px 7px;cursor:pointer}
+#ai-tutor-root .ai-docup{border-color:#00753A;color:#00753A}
+#ai-tutor-root .ai-docup:disabled,#ai-tutor-root .ai-docre:disabled{opacity:.5;cursor:wait}
+#ai-tutor-root .ai-docact{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ai-tutor-root .ai-dochint{color:#7a858e;font-size:12px}
+#ai-tutor-root .ai-src{font-size:12px;color:#5b6670;border-left:2px solid #00753A;padding-left:8px;margin-top:-4px}
+#ai-tutor-root .ai-panel.drop{outline:3px dashed #00753A;outline-offset:-6px}

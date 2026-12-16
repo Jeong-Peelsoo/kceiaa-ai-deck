@@ -1593,7 +1593,8 @@
     const snowBackCv = mkCanvas(5, true);
     const stageSvg = mkSvg(6);
     const snowFrontCv = mkCanvas(7, true);
-    const greetingSvg = mkSvg(8);
+    // 인사 층은 지구본 원형 영상(cover_cinema.js, z=12)보다 위에 둔다 — 영상이 'Merry Christmas' 를 가리지 않게(2026-12-14 사용자 지시)
+    const greetingSvg = mkSvg(13);
     // 'Merry Christmas' 인사가 뜰 때 — 꼭대기 눈결정 클릭과 같은 효과음 · 초특급 오로라 · 눈결정 광채(2026-12-13 사용자 지시).
     // 성 꼭대기가 아직 드러나지 않았으면(첫 비행 · 캐럴 6.5초 무렵) 눈결정 광채 없이 같은 효과음만 낸다
     const greet = createGreeting(greetingSvg, NS, () => {
@@ -2294,6 +2295,9 @@
     // 산타 · 썰매 · 루돌프가 없는 동안(캐럴 장면에서 썰매가 떠난 뒤)에는 빈 무대 층을 화면 합성에서 뺀다
     let stageShown = true;
     const showStage = v => { if (stageShown !== v) { stageShown = v; stageSvg.style.display = v ? '' : 'none'; } };
+    // 캐럴 장면의 썰매 비행 동안만 무대 층을 지구본 원형 영상(z=12) 위로 올린다(2026-12-14 사용자 지시). 춤 무대는 종전 z=6
+    let stageTop = false;
+    const raiseStage = v => { if (stageTop !== v) { stageTop = v; stageSvg.style.zIndex = v ? 13 : 6; } };
     let directCarol = false, snowPaused = false, snowMix = 1;
     // 앙코르 비행(2026-12-13 사용자 지시) — 캐럴(얼음성) 장면에서 '(주)건화 환경평가부'를 누르면 그 시각(캐럴 재생 시각)부터
     // 첫 비행과 같은 10초 궤도로 썰매가 하늘을 한 바퀴 돌며 'Merry Christmas' 인사를 띄우고 화면 밖으로 떠난다. null = 앙코르 없음
@@ -2418,6 +2422,7 @@
         const inFlight = flightU < 1;
         greet(fc);
         showStage(inFlight);
+        raiseStage(inFlight);
         const phC = 197 + ct * 2.5;
         if (inFlight) {
           const {x:slX,y:slY,scale:slScale} = orbit(flightU);
@@ -2517,6 +2522,7 @@
       const inWindow = sq > -PRE - 4.2 && sq < 48.2 && mix > .02;
       if (!inWindow) { hideAll(); return { dim: 0, treeGrow: 0, liftTrees: false, carolActive: false }; }
       showStage(true);
+      raiseStage(false);
       if (!active) {
         active = true;
         snowBackCv.style.display = '';

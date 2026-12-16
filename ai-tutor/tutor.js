@@ -7,7 +7,9 @@
        deck:film        { on }     — 영상이 열렸다 · 닫혔다
    ⚠ file:// 와 정지 반출(html.static)에서는 아무것도 만들지 않는다 — 오프라인 발표와 정지 반출은 지금과 똑같아야 한다.
    ⚠ 브라우저는 장의 키(data-key)와 질문만 보낸다. 장 내용은 서버가 제 사본(ai-server/slide-contexts.json)에서 꺼낸다.
-   ⚠ 답은 textContent 로만 넣는다(innerHTML 금지). */
+   ⚠ 답은 textContent 로만 넣는다(innerHTML 금지).
+   문서 기반 답변(RAG, 2026-12-14) — 아래 '문서' 단추로 창을 열어 켜고, 문서(PDF · TXT · MD)를 올린다. 켜 두면 질문에 rag:true 를 붙이고,
+   서버가 질문과 가까운 문서 조각을 맥락에 붙인 뒤 'sources' 이벤트로 알려 준 근거 문서를 답 아래에 적는다. 문서는 서버 폴더(ai-server/rag-docs)에 남는다. */
 (function(){
   'use strict';
   if (document.documentElement.classList.contains('static')) return;
@@ -72,7 +74,20 @@
   /* 모델 목록 갱신 표시 — 서버가 두 회사의 모델 목록 API 에서 고른 최신 모델이다. 시각과 '다시 받기' 단추를 작게 둔다 */
   const modelInfo = el('span', 'ai-model-info'); modelInfo.hidden = true;
   const modelRe = el('button', 'ai-model-re', '↻'); modelRe.type = 'button'; modelRe.hidden = true; modelRe.title = '모델 목록 다시 받기'; modelRe.setAttribute('aria-label', '모델 목록 다시 받기');
-  foot.append(pick, modelRe, modelInfo, readLab, enginePick, voicePick, ratePick, el('span', 'ai-warn', 'AI 답변은 틀릴 수 있다. 발표 자료 · 원문과 대조한다.'));
+  /* 문서 창 — 문서 기반 답변 켜기 · 문서 목록 · 올리기 · 다시 읽기. '문서' 단추로 여닫는다 */
+  const docBtn = el('button', 'ai-docbtn', '문서'); docBtn.type = 'button'; docBtn.hidden = true; docBtn.setAttribute('aria-expanded', 'false');
+  const docs = el('div', 'ai-docs'); docs.hidden = true;
+  const ragLab = el('label', 'ai-rag'), ragBox = el('input'); ragBox.type = 'checkbox';
+  ragLab.append(ragBox, document.createTextNode(' 문서 기반 답변'));
+  const docState = el('span', 'ai-docstate');
+  const docTop = el('div', 'ai-doctop'); docTop.append(ragLab, docState);
+  const docList = el('ul', 'ai-doclist');
+  const fileIn = el('input'); fileIn.type = 'file'; fileIn.multiple = true; fileIn.accept = '.pdf,.txt,.md'; fileIn.hidden = true;
+  const upBtn = el('button', 'ai-docup', '파일 올리기'); upBtn.type = 'button';
+  const reBtn = el('button', 'ai-docre', '폴더 다시 읽기'); reBtn.type = 'button';
+  const docAct = el('div', 'ai-docact'); docAct.append(upBtn, reBtn, el('span', 'ai-dochint', 'PDF · TXT · MD — 질문과 가까운 부분만 찾아 답에 쓴다'), fileIn);
+  docs.append(docTop, docList, docAct);
+  foot.append(pick, modelRe, modelInfo, readLab, enginePick, voicePick, ratePick, docBtn, el('span', 'ai-warn', 'AI 답변은 틀릴 수 있다. 발표 자료 · 원문과 대조한다.'));
   /* 읽기 상태 — 음성을 만드는 중(점 네 개가 출렁인다) · 읽는 중(막대가 오르내린다) · 일시정지. 읽기가 없으면 숨는다.
      단추 — 일시정지 / 이어 듣기, 처음부터, 정지 */
   const mkVoiceBar = () => {
@@ -112,7 +127,7 @@
       v.pos.textContent = n ? `${Math.min(n, k + 1)} / ${n} 문장` : '';
     });
   }
-  panel.append(head, log, vbar.bar, form, foot);
+  panel.append(head, log, vbar.bar, docs, form, foot);
   /* 크게 보기 — 답 하나를 화면 전체에 큰 글자로 띄운다(웨비나 화면 공유에서도 읽히게). 흐르는 중이면 큰 창도 따라 채운다 */
   const big = el('div', 'ai-big'); big.setAttribute('role', 'dialog'); big.setAttribute('aria-label', 'AI 답변 크게 보기'); big.hidden = true;
   big.tabIndex = -1;
@@ -144,7 +159,7 @@
   const newConv = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 
   /* 서버 상태 — 모델 목록(서버가 허용한 것만, 첫째가 기본)과 음성 가능 여부. 고른 모델 · 읽어 주기는 이 브라우저에 기억한다(없어도 기본으로 돈다) */
-  const PICK_KEY = 'kceiaa-ai-model', READ_KEY = 'kceiaa-ai-read', VOICE_KEY = 'kceiaa-ai-voice', ENGINE_KEY = 'kceiaa-ai-engine', RATE_KEY = 'kceiaa-ai-rate';
+  const PICK_KEY = 'kceiaa-ai-model', READ_KEY = 'kceiaa-ai-read', VOICE_KEY = 'kceiaa-ai-voice', ENGINE_KEY = 'kceiaa-ai-engine', RATE_KEY = 'kceiaa-ai-rate', RAG_KEY = 'kceiaa-ai-rag';
   const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 기억만 못 한다 */ } };
   const recall = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   /* 모델 목록 — 서버가 최신 모델로 갈아 끼우므로 한 번만 받지 않는다. 패널을 열 때마다, 그리고 MODELS_EVERY 마다 다시 받는다
@@ -175,6 +190,8 @@
     const gone = fillModels(h.models, h.default_model);
     if (gone && open) note(`모델 목록이 바뀌어 ${gone} 대신 ${pick.value} 로 답한다.`);
     pick.hidden = models.length < 2;
+    docBtn.hidden = !h.rag;
+    if (h.rag) { ragOn(recall(RAG_KEY) === '1' && h.rag.chunks > 0); docCount(h.rag.docs); }
     const src = String(h.models_source || '');
     modelRe.hidden = !h.models_auto;
     const failed = h.models_auto && /fallback/.test(src);          // 자동 갱신인데 두 회사 모두 한 번도 못 받았다
@@ -210,6 +227,77 @@
   modelRe.addEventListener('click', async e => { e.stopPropagation(); modelRe.disabled = true; try { await loadModels(true); } finally { modelRe.disabled = false; } });
   setInterval(() => { if (!document.hidden) loadModels(); }, MODELS_EVERY);
   readBox.addEventListener('change', () => { remember(READ_KEY, readBox.checked ? '1' : '0'); if (!readBox.checked) speech.stop(); });
+
+  /* ── 문서 기반 답변(RAG) ─────────────────────────────────────── */
+  let docTimer = 0, docBusy = false;
+  function ragOn(on){ ragBox.checked = on; root.classList.toggle('rag', on); }
+  function docCount(n){ docBtn.textContent = n ? `문서 ${n}` : '문서'; }
+  function docPane(on){
+    docs.hidden = !on; docBtn.setAttribute('aria-expanded', on); docBtn.classList.toggle('on', on);
+    if (on) loadDocs(); else clearTimeout(docTimer);
+  }
+  function drawDocs(st){
+    docCount(st.docs.length);
+    const busy = st.state === 'indexing';
+    docState.textContent = busy ? '문서 읽는 중…' : !st.docs.length ? '문서 없음 — 파일을 올린다'
+      : `문서 ${st.docs.length} · 조각 ${st.chunks} · ${st.embed && !st.embed_error ? '의미 + 낱말 검색' : '낱말 검색'}${st.pdf ? '' : ' · PDF 못 읽음(npm install)'}`;
+    docState.title = st.embed_error ? `임베딩 오류 — ${st.embed_error}` : st.embed ? `임베딩 ${st.embed}` : '';
+    docList.replaceChildren(...st.docs.map(d => {
+      const li = el('li', d.error ? 'err' : null);
+      li.append(el('b', null, d.ref), el('span', 'ai-docname', d.name),
+        el('span', 'ai-docmeta', d.error ? d.error : `${d.pages ? d.pages + '쪽 · ' : ''}조각 ${d.chunks}${d.source === 'upload' ? ' · 올린 문서' : ' · 폴더'}`));
+      if (d.source === 'upload') {
+        const x = el('button', 'ai-docx', '빼기'); x.type = 'button'; x.title = '이 문서를 목록에서 빼고 서버의 사본을 지운다';
+        x.addEventListener('click', async e => {
+          e.stopPropagation();
+          if (!confirm(`${d.name} — 목록에서 빼고 서버의 사본을 지운다`)) return;
+          await docCall('api/rag/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: d.id }) });
+        });
+        li.appendChild(x);
+      }
+      return li;
+    }));
+    ragBox.disabled = !st.chunks;
+    if (!st.chunks) ragOn(false);
+    clearTimeout(docTimer);
+    if (busy && !docs.hidden) docTimer = setTimeout(loadDocs, 1500);   // 읽는 동안 상태를 다시 받는다
+  }
+  async function docCall(url, opt){
+    try {
+      const r = await fetch(url, { cache: 'no-store', ...opt }), j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `서버 응답 ${r.status}`);
+      drawDocs(j.status || j); return j;
+    } catch (e) { docState.textContent = `문서 오류 — ${e.message}`; return null; }
+  }
+  const loadDocs = () => docCall('api/rag');
+  async function upload(list){
+    if (docBusy || !list.length) return;
+    docBusy = true; upBtn.disabled = reBtn.disabled = true;
+    let ok = 0;
+    for (const f of list) {
+      docState.textContent = `올리는 중 — ${f.name}`;
+      const j = await docCall('api/rag/upload', { method: 'POST', body: f,
+        headers: { 'Content-Type': f.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(f.name) } });
+      if (j && j.doc) { ok++; if (j.doc.error) docState.textContent = `${f.name} — ${j.doc.error}`; else if (j.doc.duplicate) docState.textContent = `${f.name} — 이미 올린 문서다(${j.doc.ref})`; }
+    }
+    docBusy = false; upBtn.disabled = reBtn.disabled = false;
+    if (ok && !ragBox.disabled) { ragOn(true); remember(RAG_KEY, '1'); }   // 올렸으면 바로 문서로 답한다
+  }
+  docBtn.addEventListener('click', e => { e.stopPropagation(); docPane(docs.hidden); });
+  ragBox.addEventListener('change', () => { ragOn(ragBox.checked); remember(RAG_KEY, ragBox.checked ? '1' : '0'); });
+  upBtn.addEventListener('click', e => { e.stopPropagation(); fileIn.click(); });
+  fileIn.addEventListener('change', () => { const l = [...fileIn.files]; fileIn.value = ''; upload(l); });
+  reBtn.addEventListener('click', async e => {
+    e.stopPropagation(); reBtn.disabled = true; docState.textContent = '문서 읽는 중…';
+    try { await docCall('api/rag/reload', { method: 'POST' }); } finally { reBtn.disabled = false; }
+  });
+  /* 패널 위로 파일을 끌어 놓아도 올린다 */
+  panel.addEventListener('dragover', e => { if (!docBtn.hidden && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); panel.classList.add('drop'); } });
+  panel.addEventListener('dragleave', e => { if (e.target === panel) panel.classList.remove('drop'); });
+  panel.addEventListener('drop', e => {
+    if (docBtn.hidden || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault(); panel.classList.remove('drop'); docPane(true); upload([...e.dataTransfer.files]);
+  });
 
   /* ── 읽어 주기 — 흘러 들어오는 답을 문장으로 끊어 조각(piece)으로 쌓고, 차례로 읽는다.
      서버 엔진(Gemini · OpenAI)은 읽을 자리부터 앞으로 PREFETCH 조각만 /api/tts 를 불러 둔다(첫 소리를 앞당기되, 긴 답에서 요청이
@@ -439,7 +527,7 @@
     if (!th) {
       th = { log: el('div', 'ai-log'), history: [], conv: newConv() };
       th.log.setAttribute('aria-live', 'polite');
-      th.log.appendChild(el('div', 'ai-msg ai-hint', '이 장의 내용, 매체별 AI 연구의 흐름 · 문헌에 대해 물어보세요. 문헌은 조사 자료에 있는 것만 답한다.'));
+      th.log.appendChild(el('div', 'ai-msg ai-hint', '이 장의 내용, 매체별 AI 연구의 흐름 · 문헌, 관련 개념 · 실무에 대해 물어보세요. 발표 자료를 근거로 하고 일반 지식을 보태 답한다(출처를 구분해 밝힌다).'));
       threads.set(k, th);
     }
     if (th.log !== log) { log.replaceWith(th.log); log = th.log; }
@@ -490,16 +578,18 @@
       speech.stop(); bindSay(); speech.feed(text); speech.flush();
     });
     tools.append(listen, bigBtn); lg.appendChild(tools); bottom();
-    /* 답 글의 문장을 누르면 그 문장부터 읽는다 — 글을 끌어 고르는 중이면(선택이 있으면) 건드리지 않는다 */
+    /* 답 글의 문장을 누르면 그 문장부터 읽는다 — 지금 읽고 있는 답(읽어 주기 · 듣기로 시작한 답)일 때만이다.
+       다른 답의 글을 누르는 것만으로는 음성을 만들지 않는다(2026-12-14 사용자 지시 — 음성은 '읽어 주기'를 켰거나 '듣기'를 눌렀을 때만).
+       글을 끌어 고르는 중이면(선택이 있으면) 건드리지 않는다 */
     a.addEventListener('click', e => {
-      if (readLab.hidden || !text || String(getSelection())) return;
+      if (readLab.hidden || !text || String(getSelection()) || speech.owner() !== a) return;
       const i = offsetIn(a, e.clientX, e.clientY);
       if (i < 0) return;
-      if (speech.owner() !== a) { speech.stop(); bindSay(); speech.feed(text); speech.flush(); }
       const k = speech.at(i);
       if (k >= 0) speech.seek(k);
     });
     const mine = ctl = new AbortController();
+    const useRag = ragBox.checked && !docBtn.hidden;        // 보낸 순간의 설정
     root.classList.add('busy');
     let text = '', failed = '', hi = null;
     /* 답 그리기 — 읽는 문장(hi)이 있으면 그 부분만 <mark> 로 감싼다. 글은 늘 textContent 로만 넣는다 */
@@ -521,7 +611,7 @@
         method: 'POST', signal: mine.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_id: deckId, slide_key: key, question: q, conversation_id: th.conv, history: th.history.slice(-KEEP),
-          ...(pick.value ? { model: pick.value } : {}) }),   // 목록을 아직 못 받았으면 서버 기본 모델
+          ...(pick.value ? { model: pick.value } : {}), ...(useRag ? { rag: true } : {}) }),   // 목록을 아직 못 받았으면 서버 기본 모델
       });
       let r = await post();
       if (!r.ok || !r.body) {
@@ -550,6 +640,12 @@
           if (say && speech.owner() === a) speech.feed(d.text);   // 정지 · 읽어 주기 끄기 · 다른 답 듣기 뒤에는 더 먹이지 않는다
         }
         else if (ev === 'error') failed = d.message || 'AI 응답 오류';
+        else if (ev === 'sources' && Array.isArray(d.items)) {   // 답에 붙인 문서 조각 — 문서 번호 · 쪽 · 파일 이름(가까운 순)
+          const seen = new Set(), names = [];
+          d.items.forEach(x => { const t = `${x.ref}${x.page ? ' ' + x.page + '쪽' : ''}`; if (!seen.has(t)) { seen.add(t); names.push(t); } });
+          const files = [...new Map(d.items.map(x => [x.ref, x.name])).entries()].map(([r, n]) => `${r} ${n}`);
+          lg.insertBefore(el('div', 'ai-src', names.length ? `찾은 문서 조각 — ${names.join(', ')}  (${files.join(' · ')})` : '찾은 문서 조각 없음 — 발표 자료로 답한다'), tools);
+        }
       };
       for (;;) {
         const { value, done } = await rd.read();
