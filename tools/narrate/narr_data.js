@@ -93,49 +93,55 @@ window.AUTO_NARR = {
    ]
   },
   "aim": {
-   "spk": "F",
-   "voice": "Aoede",
+   "spk": "M",
+   "voice": "onyx",
    "src": "tools/narrate/audio/aim.mp3",
-   "dur": 38.3,
+   "dur": 72.38,
    "cues": [
     {
-     "t": 2.8,
+     "t": 4.28,
      "act": "spotu",
-     "sel": ".am-c, .aim-m",
-     "say": "자동화, 과학화"
+     "sel": ".am-c",
+     "say": "자동화, 과학화, 자산화"
     },
     {
-     "t": 7.9,
+     "t": 8.06,
      "act": "spot",
-     "sel": ".am-c.auto, .aim-m.m1",
-     "say": "첫째"
+     "sel": ".am-c.auto",
+     "say": "첫째, 자동화는"
     },
     {
-     "t": 15.08,
+     "t": 22.31,
      "act": "spot",
-     "sel": ".am-c.sci, .aim-m.key",
-     "say": "둘째"
+     "sel": ".am-c.sci",
+     "say": "둘째, 과학화는"
     },
     {
-     "t": 21.6,
+     "t": 35.82,
      "act": "spot",
-     "sel": ".am-c.ast, .aim-m.m3",
-     "say": "셋째"
+     "sel": ".am-c.ast",
+     "say": "셋째, 자산화는"
     },
     {
-     "t": 27.48,
+     "t": 47.88,
+     "act": "spot",
+     "sel": ".aim-r.core",
+     "say": "환경영향평가법 제4조 제2호는"
+    },
+    {
+     "t": 63.93,
      "act": "spot",
      "sel": ".aim-r.top",
-     "say": "이 세 가지가"
+     "say": "궁극의 지향점은"
     },
     {
-     "t": 36.76,
+     "t": 70.71,
      "act": "laser",
      "sel": ".aim-r.top q b",
      "say": "지속가능한 발전입니다"
     },
     {
-     "t": 37.56,
+     "t": 71.63,
      "act": "off",
      "say": "발전입니다"
     }
